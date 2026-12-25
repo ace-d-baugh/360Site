@@ -5,7 +5,7 @@ import {
 import data from './hotspots.json';
 import { createControls } from './controls';
 
-interface Hotspot {
+export interface Hotspot {
   id: string;
   label: string;
   url?: string;
@@ -132,7 +132,16 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
     controls.set(Math.atan2(-x, -z), Math.atan2(y, Math.hypot(x, z)));
   }
 
+  const details = document.querySelector<HTMLDetailsElement>('#menu')!;
+  details.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    details.open = false;
+    canvas.focus();
+  });
+  canvas.addEventListener('pointerdown', () => (details.open = false));
+
   function open(spot: Hotspot) {
+    details.open = false;
     if (spot.url && spot.url !== '#') {
       sessionStorage.setItem(VIEW_KEY, JSON.stringify(controls.get()));
       location.assign(spot.url);

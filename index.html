@@ -3,7 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Digital Elegance</title>
+    <title>Digital Elegance | Portfolio</title>
+    <meta name="description" content="Step into an Art Deco office with a cyberpunk twist and explore the Digital Elegance portfolio in 360 degrees." />
+    <meta name="theme-color" content="#0b1330" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://digitalelegance.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Digital Elegance | Portfolio" />
+    <meta property="og:description" content="Explore the portfolio from inside a 360 degree Art Deco office." />
+    <meta property="og:url" content="https://digitalelegance.com/" />
+    <meta property="og:image" content="https://digitalelegance.com/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1330; }
       canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-touch-callout: none; }
@@ -12,7 +22,21 @@
       button, dialog { font: 16px system-ui, sans-serif; color: #e8edf5; background: #0b1330; border: 1px solid #c0c8d8; }
       button { padding: 6px 14px; cursor: pointer; }
       #label { position: fixed; transform: translate(-50%, calc(-100% - 8px)); white-space: nowrap; border-color: #35d6ff; box-shadow: 0 0 10px #35d6ff80; }
-      #links { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      #menu { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); text-align: right; font: 16px system-ui, sans-serif; color: #e8edf5; }
+      summary { display: inline-block; list-style: none; padding: 6px 14px; background: #0b1330; border: 1px solid #c0c8d8; cursor: pointer; }
+      summary::-webkit-details-marker { display: none; }
+      #links { display: flex; flex-direction: column; margin-top: 6px; max-height: calc(100dvh - 80px); overflow-y: auto; }
+      #links button { text-align: left; border-bottom-width: 0; }
+      #links button:last-child { border-bottom-width: 1px; }
+      :focus-visible { outline: 2px solid #35d6ff; outline-offset: -2px; }
+      #scene:focus-visible { outline: none; }
+      #hint { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; padding: 10px 16px; font: 15px system-ui, sans-serif; text-align: center; color: #e8edf5; background: #0b1330e6; border: 1px solid #c0c8d8; pointer-events: none; }
+      #loading { position: fixed; inset: 0; display: grid; place-content: center; font: 600 20px "Century Gothic", Futura, system-ui, sans-serif; letter-spacing: 0.3em; color: #c0c8d8; background: #0b1330; }
+      #loading::after { content: ''; height: 2px; margin-top: 14px; background: #35d6ff; animation: load 1.2s ease-in-out infinite alternate; }
+      @keyframes load { from { transform: scaleX(0.1); } to { transform: scaleX(1); } }
+      #fallback { position: fixed; inset: 0; overflow: auto; padding: 24px; font: 16px/1.5 system-ui, sans-serif; color: #e8edf5; background: #0b1330; }
+      #fallback a { color: #35d6ff; }
+      [hidden] { display: none !important; }
       dialog { box-sizing: border-box; width: min(32rem, calc(100% - 48px)); padding: 24px; }
       dialog::backdrop { background: #05081599; }
       dialog h2 { margin-top: 0; }
@@ -21,7 +45,14 @@
   <body>
     <canvas id="scene" tabindex="0" aria-label="360 degree office. Arrow keys look around, plus and minus zoom."></canvas>
     <button id="label" type="button" tabindex="-1" hidden></button>
-    <nav id="links" aria-label="Links"></nav>
+    <details id="menu">
+      <summary>Menu</summary>
+      <nav id="links" aria-label="Links"></nav>
+    </details>
+    <p id="hint" hidden></p>
+    <main id="fallback" hidden></main>
+    <div id="loading" role="status">DIGITAL ELEGANCE</div>
+    <noscript><style>#loading, #menu { display: none; }</style><p style="position: fixed; inset: 24px; color: #e8edf5">Digital Elegance portfolio. Please turn on JavaScript to view it.</p></noscript>
     <dialog id="panel" aria-labelledby="panel-title">
       <h2 id="panel-title"></h2>
       <p></p>
