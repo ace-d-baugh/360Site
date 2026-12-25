@@ -30,10 +30,10 @@ A night-time Art Deco office with a cyberpunk twist. Candidate replacement for d
 |---|---|---|
 | North wall | Portfolio wall: framed project pictures | Each project |
 | East wall | Blue-flame fireplace; framed portrait above | About me |
-| South wall | Window on a rainy neon skyline; desk with 1920s candlestick phone | Contact |
+| South wall | Window on a rainy neon skyline; desk with 1920s candlestick phone | None yet |
 | West wall | Door, bookshelf, display case holding a dossier | Resume |
-| Ceiling | Stepped sunburst chandelier | TBD |
-| Floor | Silver-inlaid medallion | TBD |
+| Ceiling | Stepped sunburst chandelier | None yet |
+| Floor | Silver-inlaid medallion | None yet |
 
 ## Tech
 - Vite, TypeScript, Three.js; static, no backend
@@ -51,10 +51,31 @@ A night-time Art Deco office with a cyberpunk twist. Candidate replacement for d
 6. Performance, browser testing, preview deploy
 7. Domain switch, with redirects for existing digitalelegance.com URLs
 
+## Panels
+Resume and About open as in-room overlay panels with placeholder text.
+
+## Placeholder projects
+3×3 grid on the north wall; each links to `#` until replaced.
+
+| # | Title |
+|---|---|
+| 1 | Project 01 |
+| 2 | Project 02 |
+| 3 | Project 03 |
+| 4 | Project 04 |
+| 5 | Project 05 |
+| 6 | Project 06 |
+| 7 | Project 07 |
+| 8 | Project 08 |
+| 9 | Project 09 |
+
+## Inactive for now
+Phone, ceiling and floor are decorative, with no highlight or link.
+
+## Hosting
+RackNerd VPS: upload the static `dist/` build and serve it with the existing web server, with HTTPS. Preview on a subdomain before switching the domain.
+
 ## Open items
-- Project list: title, URL, thumbnail for each
-- Resume and About: PDF, separate page or overlay panel
-- Contact: form (needs a form service), email or social links
-- Ceiling and floor links
 - Sound (suggested: fire and rain, off by default)
-- Current host of digitalelegance.com and pages to keep
+- VPS web server (Nginx, Apache or a control panel) and OS
+- Pages on digitalelegance.com to keep
