@@ -1,0 +1,57 @@
+[
+  {
+    "id": "project-01",
+    "label": "Project 01",
+    "url": "#"
+  },
+  {
+    "id": "project-02",
+    "label": "Project 02",
+    "url": "#"
+  },
+  {
+    "id": "project-03",
+    "label": "Project 03",
+    "url": "#"
+  },
+  {
+    "id": "project-04",
+    "label": "Project 04",
+    "url": "#"
+  },
+  {
+    "id": "project-05",
+    "label": "Project 05",
+    "url": "#"
+  },
+  {
+    "id": "project-06",
+    "label": "Project 06",
+    "url": "#"
+  },
+  {
+    "id": "project-07",
+    "label": "Project 07",
+    "url": "#"
+  },
+  {
+    "id": "project-08",
+    "label": "Project 08",
+    "url": "#"
+  },
+  {
+    "id": "project-09",
+    "label": "Project 09",
+    "url": "#"
+  },
+  {
+    "id": "about",
+    "label": "About Me",
+    "panel": "About me: placeholder text."
+  },
+  {
+    "id": "resume",
+    "label": "Resume",
+    "panel": "Resume: placeholder text."
+  }
+]

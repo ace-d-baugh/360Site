@@ -1,5 +1,5 @@
 import { PerspectiveCamera, WebGLRenderer } from 'three';
-import { createControls } from './controls';
+import { createHotspots } from './hotspots';
 import { buildRoom } from './room';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
@@ -24,9 +24,10 @@ function resize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   render();
+  hotspots.place();
 }
 
-createControls(camera, canvas, render);
+const hotspots = createHotspots(scene, camera, canvas, render);
 addEventListener('resize', resize);
 resize();
 canvas.focus();

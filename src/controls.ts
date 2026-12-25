@@ -5,10 +5,19 @@ const MAX_FOV = 90;
 const MAX_PITCH = MathUtils.degToRad(89);
 const KEY_STEP = MathUtils.degToRad(5);
 
-export function createControls(camera: PerspectiveCamera, el: HTMLElement, onChange: () => void) {
+const TAP_SLOP = 6;
+
+export function createControls(
+  camera: PerspectiveCamera,
+  el: HTMLElement,
+  onChange: () => void,
+  onTap: (x: number, y: number, pointerType: string) => void,
+) {
   const pointers = new Map<number, { x: number; y: number }>();
   let yaw = 0;
   let pitch = 0;
+  // Where the current press began; null once it becomes a drag or a pinch.
+  let press: { x: number; y: number } | null = null;
 
   camera.rotation.order = 'YXZ';
 
@@ -34,7 +43,7 @@ export function createControls(camera: PerspectiveCamera, el: HTMLElement, onCha
     if (e.button !== 0) return;
     el.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    el.classList.add('dragging');
+    press = pointers.size === 1 ? { x: e.clientX, y: e.clientY } : null;
   });
 
   el.addEventListener('pointermove', (e) => {
@@ -42,6 +51,12 @@ export function createControls(camera: PerspectiveCamera, el: HTMLElement, onCha
     if (!prev) return;
     const before = pointers.size === 2 ? spread() : 0;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < TAP_SLOP) {
+      pointers.set(e.pointerId, prev);
+      return;
+    }
+    press = null;
+    el.classList.add('dragging');
     if (pointers.size === 1) {
       const perPixel = MathUtils.degToRad(camera.fov) / el.clientHeight;
       look((e.clientX - prev.x) * perPixel, (e.clientY - prev.y) * perPixel);
@@ -55,7 +70,11 @@ export function createControls(camera: PerspectiveCamera, el: HTMLElement, onCha
     pointers.delete(e.pointerId);
     if (!pointers.size) el.classList.remove('dragging');
   };
-  el.addEventListener('pointerup', release);
+  el.addEventListener('pointerup', (e) => {
+    if (press && pointers.has(e.pointerId)) onTap(e.clientX, e.clientY, e.pointerType);
+    press = null;
+    release(e);
+  });
   el.addEventListener('pointercancel', release);
   el.addEventListener('lostpointercapture', release);
 
@@ -80,4 +99,14 @@ export function createControls(camera: PerspectiveCamera, el: HTMLElement, onCha
     else return;
     e.preventDefault();
   });
+
+  function set(newYaw: number, newPitch: number, fov = camera.fov) {
+    yaw = newYaw;
+    camera.fov = MathUtils.clamp(fov, MIN_FOV, MAX_FOV);
+    camera.updateProjectionMatrix();
+    pitch = 0;
+    look(0, newPitch);
+  }
+
+  return { set, get: () => ({ yaw, pitch, fov: camera.fov }) };
 }
