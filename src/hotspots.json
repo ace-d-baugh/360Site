@@ -53,5 +53,11 @@
     "id": "resume",
     "label": "Resume",
     "panel": "Resume: placeholder text."
+  },
+  {
+    "id": "contact",
+    "label": "Contact",
+    "panel": "Email: hello@example.com\nPhone: (000) 000-0000\nLocation: City, State",
+    "form": true
   }
 ]

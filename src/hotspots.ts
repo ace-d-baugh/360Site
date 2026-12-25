@@ -3,6 +3,7 @@ import {
   PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3,
 } from 'three';
 import data from './hotspots.json';
+import { setUpContactForm } from './contact';
 import { createControls } from './controls';
 
 export interface Hotspot {
@@ -10,6 +11,7 @@ export interface Hotspot {
   label: string;
   url?: string;
   panel?: string;
+  form?: boolean;
 }
 
 const VIEW_KEY = 'view';
@@ -24,6 +26,7 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
   let active: Mesh | null = null;
   let mouse: { x: number; y: number } | null = null;
 
+  const contact = setUpContactForm(dialog);
   const controls = createControls(camera, canvas, update, tap);
 
   for (const spot of data as Hotspot[]) {
@@ -58,9 +61,11 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
   function createHalo(mesh: Mesh, bounds: Box3) {
     const size = bounds.getSize(new Vector3());
     const center = bounds.getCenter(new Vector3());
-    const hanging = Math.min(size.x, size.z) < 0.2;
+    const { onSurface } = mesh.userData;
+    const hanging = !onSurface && Math.min(size.x, size.z) < 0.2;
+    const spread = onSurface ? 0.14 : 0.4;
     const halo = new Mesh(
-      hanging ? new PlaneGeometry(Math.max(size.x, size.z) + 0.14, size.y + 0.14) : new PlaneGeometry(size.x + 0.4, size.z + 0.4),
+      hanging ? new PlaneGeometry(Math.max(size.x, size.z) + 0.14, size.y + 0.14) : new PlaneGeometry(size.x + spread, size.z + spread),
       new MeshBasicMaterial({ color: GLOW, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }),
     );
     if (hanging) {
@@ -69,7 +74,7 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
       halo.position.copy(center).addScaledVector(normal, -Math.min(size.x, size.z) / 2 + 0.004);
       halo.quaternion.copy(mesh.quaternion);
     } else {
-      halo.position.set(center.x, -1.585, center.z);
+      halo.position.set(center.x, onSurface ? bounds.min.y + 0.004 : -1.585, center.z);
       halo.rotation.x = -Math.PI / 2;
     }
     halo.visible = false;
@@ -149,6 +154,7 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
     }
     dialog.querySelector('h2')!.textContent = spot.label;
     dialog.querySelector('p')!.textContent = spot.panel ?? 'Placeholder project. No link yet.';
+    contact.hidden = !spot.form;
     mouse = null;
     select(null);
     dialog.showModal();

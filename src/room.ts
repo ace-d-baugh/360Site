@@ -148,21 +148,29 @@ function fireplace(scene: Scene) {
   for (const [w, y] of [[0.7, 0.64], [0.42, 0.69], [0.18, 0.74]]) box(frame, w, 0.05, 0.05, silver, 0, y, 0);
 }
 
-function phone(desk: Object3D, x: number, y: number, z: number) {
-  const g = new Group();
-  g.position.set(x, y, z);
-  desk.add(g);
-  rod(g, 0.07, 0.1, 0.05, black, 0, 0.025);
-  rod(g, 0.022, 0.028, 0.26, black, 0, 0.18);
-  rod(g, 0.032, 0.032, 0.02, silver, 0, 0.3);
-  const mouth = rod(g, 0.055, 0.02, 0.08, black, 0, 0.33, -0.04);
+function phone(scene: Scene, desk: Group, x: number, y: number, z: number) {
+  const g = rod(desk, 0.07, 0.1, 0.05, black.clone(), x, y + 0.025, z);
+  g.name = 'contact';
+  g.userData.onSurface = true;
+  desk.updateMatrixWorld(true);
+  // Parts are placed from the foot of the phone.
+  const parts = new Group();
+  parts.position.y = -0.025;
+  g.add(parts);
+  // Unseen, larger target: the phone is small on a touch screen.
+  const target = box(parts, 0.32, 0.46, 0.26, black.clone(), -0.01, 0.22);
+  (target.material as MeshStandardMaterial).visible = false;
+  rod(parts, 0.022, 0.028, 0.26, black, 0, 0.18);
+  rod(parts, 0.032, 0.032, 0.02, silver, 0, 0.3);
+  const mouth = rod(parts, 0.055, 0.02, 0.08, black, 0, 0.33, -0.04);
   mouth.rotation.x = -Math.PI / 2;
-  mesh(g, new TorusGeometry(0.055, 0.007, 8, 24), silver, 0, 0.33, -0.082);
-  box(g, 0.09, 0.012, 0.012, silver, -0.05, 0.24);
-  rod(g, 0.022, 0.022, 0.13, black, -0.1, 0.19);
-  rod(g, 0.022, 0.045, 0.04, black, -0.1, 0.11);
-  const dial = mesh(g, new TorusGeometry(0.035, 0.01, 8, 24), silver, 0, 0.055, -0.078);
+  mesh(parts, new TorusGeometry(0.055, 0.007, 8, 24), silver, 0, 0.33, -0.082);
+  box(parts, 0.09, 0.012, 0.012, silver, -0.05, 0.24);
+  rod(parts, 0.022, 0.022, 0.13, black, -0.1, 0.19);
+  rod(parts, 0.022, 0.045, 0.04, black, -0.1, 0.11);
+  const dial = mesh(parts, new TorusGeometry(0.035, 0.01, 8, 24), silver, 0, 0.055, -0.078);
   dial.rotation.x = -Math.PI / 2;
+  scene.attach(g);
 }
 
 function study(scene: Scene) {
@@ -192,7 +200,7 @@ function study(scene: Scene) {
   }
   box(g, 1.06, 0.5, 0.04, lacquer, 0, FLOOR + 0.48, 1.65);
   box(g, 0.8, 0.012, 0.012, magenta, 0, FLOOR + 0.48, 1.675);
-  phone(g, -0.45, top + 0.03, 1.45);
+  phone(scene, g, -0.45, top + 0.03, 1.45);
   // Lamp
   rod(g, 0.09, 0.11, 0.03, silver, 0.55, top + 0.045, 1.3);
   rod(g, 0.012, 0.012, 0.32, silver, 0.55, top + 0.2, 1.3);

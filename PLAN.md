@@ -30,7 +30,7 @@ A night-time Art Deco office with a cyberpunk twist. Candidate replacement for d
 |---|---|---|
 | North wall | Portfolio wall: framed project pictures | Each project |
 | East wall | Blue-flame fireplace; framed portrait above | About me |
-| South wall | Window on a rainy neon skyline; desk with 1920s candlestick phone | None yet |
+| South wall | Window on a rainy neon skyline; desk with 1920s candlestick phone | Contact |
 | West wall | Door, bookshelf, display case holding a dossier | Resume |
 | Ceiling | Stepped sunburst chandelier | None yet |
 | Floor | Silver-inlaid medallion | None yet |
@@ -69,8 +69,11 @@ Resume and About open as in-room overlay panels with placeholder text.
 | 8 | Project 08 |
 | 9 | Project 09 |
 
+## Contact
+The phone opens a panel with contact details and a form. The form posts JSON to `VITE_CONTACT_ENDPOINT` (not set up yet).
+
 ## Inactive for now
-Phone, ceiling and floor are decorative, with no highlight or link.
+Ceiling and floor are decorative, with no highlight or link.
 
 ## Hosting
 RackNerd VPS: Nginx; upload the static `dist/` build and serve it over HTTPS. Preview on a subdomain before switching the domain.

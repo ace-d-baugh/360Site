@@ -40,6 +40,11 @@
       dialog { box-sizing: border-box; width: min(32rem, calc(100% - 48px)); padding: 24px; }
       dialog::backdrop { background: #05081599; }
       dialog h2 { margin-top: 0; }
+      dialog p { white-space: pre-line; }
+      #contact-form { display: grid; gap: 10px; margin-bottom: 10px; }
+      #contact-form label { display: grid; gap: 4px; font: 15px system-ui, sans-serif; }
+      input, textarea { box-sizing: border-box; width: 100%; padding: 8px; font: 16px system-ui, sans-serif; color: #e8edf5; background: #050a1f; border: 1px solid #6d7794; resize: vertical; }
+      .trap { position: absolute; left: -9999px; }
     </style>
   </head>
   <body>
@@ -56,6 +61,14 @@
     <dialog id="panel" aria-labelledby="panel-title">
       <h2 id="panel-title"></h2>
       <p></p>
+      <form id="contact-form" hidden>
+        <label>Name <input name="name" autocomplete="name" maxlength="100" required /></label>
+        <label>Email <input name="email" type="email" autocomplete="email" maxlength="200" required /></label>
+        <label>Message <textarea name="message" rows="4" maxlength="4000" required></textarea></label>
+        <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button>Send</button>
+        <output aria-live="polite"></output>
+      </form>
       <form method="dialog"><button>Close</button></form>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
