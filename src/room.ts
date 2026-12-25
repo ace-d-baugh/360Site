@@ -1,81 +1,273 @@
 import {
-  BackSide, BoxGeometry, CylinderGeometry, DirectionalLight, EdgesGeometry, HemisphereLight,
-  LineBasicMaterial, LineSegments, Mesh, MeshLambertMaterial, Scene,
+  BackSide, BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight,
+  Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, MeshStandardMaterialParameters,
+  Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, SphereGeometry, TorusGeometry, WebGLRenderer,
 } from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as art from './textures';
 
 // Metres. The camera is at the origin, at eye height.
 export const ROOM = { width: 8, height: 3.6, depth: 8, eye: 1.6 };
 
 const FLOOR = -ROOM.eye;
+const CEILING = FLOOR + ROOM.height;
 const HALF = ROOM.width / 2;
-const edges = new LineBasicMaterial({ color: 0xc0c8d8 });
 
-const material = (color: number) => new MeshLambertMaterial({ color });
+const standard = (params: MeshStandardMaterialParameters) => new MeshStandardMaterial(params);
+const silver = standard({ color: 0xc0c8d8, metalness: 0.9, roughness: 0.3 });
+const lacquer = standard({ color: 0x0d1538, metalness: 0.4, roughness: 0.25 });
+const black = standard({ color: 0x06070d, metalness: 0.6, roughness: 0.3 });
+const leather = standard({ color: 0x1a2350, roughness: 0.6 });
+const cyan = new MeshBasicMaterial({ color: art.CYAN });
+const magenta = new MeshBasicMaterial({ color: art.MAGENTA });
 
-function outline(mesh: Mesh) {
-  mesh.add(new LineSegments(new EdgesGeometry(mesh.geometry), edges));
-  return mesh;
+function mesh(parent: Object3D, geometry: BufferGeometry, material: MeshStandardMaterial | MeshBasicMaterial, x = 0, y = 0, z = 0) {
+  const m = new Mesh(geometry, material);
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
 }
 
-function box(w: number, h: number, d: number, x: number, y: number, z: number, color = 0x8a8f9a) {
-  const mesh = outline(new Mesh(new BoxGeometry(w, h, d), material(color)));
-  mesh.position.set(x, y, z);
-  return mesh;
+const box = (p: Object3D, w: number, h: number, d: number, m: MeshStandardMaterial | MeshBasicMaterial, x = 0, y = 0, z = 0) =>
+  mesh(p, new BoxGeometry(w, h, d), m, x, y, z);
+
+const rod = (p: Object3D, top: number, bottom: number, h: number, m: MeshStandardMaterial | MeshBasicMaterial, x = 0, y = 0, z = 0) =>
+  mesh(p, new CylinderGeometry(top, bottom, h, 24), m, x, y, z);
+
+const picture = (p: Object3D, w: number, h: number, draw: Parameters<typeof art.texture>[2], x = 0, y = 0, z = 0) => {
+  const map = art.texture(512, Math.round((512 * h) / w), draw);
+  // Slightly self-lit so the artwork stays readable at night.
+  return mesh(p, new PlaneGeometry(w, h), standard({ map, emissiveMap: map, emissive: 0x555555, roughness: 0.8 }), x, y, z);
+};
+
+/** A group on a wall. Local x runs along the wall, y is world height, +z points into the room. */
+function wall(scene: Scene, side: 'north' | 'east' | 'south' | 'west') {
+  const group = new Group();
+  const turn = { north: 0, east: -1, south: 2, west: 1 }[side] * (Math.PI / 2);
+  group.rotation.y = turn;
+  group.position.set(-Math.sin(turn) * HALF, 0, -Math.cos(turn) * HALF);
+  scene.add(group);
+  return group;
 }
 
-function named(name: string, mesh: Mesh) {
-  mesh.name = name;
-  return mesh;
+// Hotspots are top-level meshes named after their entry in hotspots.json; their materials are not shared.
+function hotspot(scene: Scene, id: string, on: Group, w: number, h: number, d: number, x: number, y: number, z = d / 2) {
+  const body = box(on, w, h, d, standard({ color: 0xc0c8d8, metalness: 0.9, roughness: 0.3 }), x, y, z);
+  body.name = id;
+  on.updateMatrixWorld();
+  scene.attach(body);
+  return body;
 }
 
-export function buildRoom() {
-  const scene = new Scene();
+function shell(scene: Scene) {
+  const side = () =>
+    standard({ map: art.texture(256, 1024, art.wallPaper, 8, 1), side: BackSide, roughness: 0.7 });
+  const floor = standard({ map: art.texture(256, 256, art.floorTiles, 8, 8), side: BackSide, roughness: 0.2, metalness: 0.3 });
+  const ceiling = standard({ map: art.texture(512, 512, art.ceilingCoffer, 4, 4), side: BackSide });
+  // Face order: +x, -x, ceiling, floor, +z, -z
+  const room = new Mesh(new BoxGeometry(ROOM.width, ROOM.height, ROOM.depth), [side(), side(), ceiling, floor, side(), side()]);
+  room.position.y = FLOOR + ROOM.height / 2;
+  scene.add(room);
 
-  // Face order: +x (east), -x (west), ceiling, floor, +z (south), -z (north)
-  const shell = new Mesh(
-    new BoxGeometry(ROOM.width, ROOM.height, ROOM.depth),
-    [0x5d6577, 0x555d6f, 0x3d4354, 0x2e3342, 0x656d80, 0x6d758a].map(
-      (color) => new MeshLambertMaterial({ color, side: BackSide }),
-    ),
-  );
-  shell.position.y = FLOOR + ROOM.height / 2;
-  outline(shell);
-  scene.add(shell);
-
-  // North: 3x3 portfolio wall
-  for (let row = 0; row < 3; row++)
-    for (let col = 0; col < 3; col++)
-      scene.add(named(`project-0${row * 3 + col + 1}`, box(1.2, 0.75, 0.06, (col - 1) * 1.6, 1 - row, -HALF + 0.03)));
-
-  // East: fireplace and portrait
-  scene.add(box(0.4, 1.3, 2, HALF - 0.2, FLOOR + 0.65, 0));
-  scene.add(box(0.02, 0.8, 1.2, HALF - 0.41, FLOOR + 0.45, 0, 0x2f7fd0));
-  scene.add(named('about', box(0.06, 1.1, 0.85, HALF - 0.03, 0.6, 0)));
-
-  // South: window, desk, phone
-  scene.add(box(4, 2, 0.04, 0, 0.3, HALF - 0.02, 0x18244a));
-  scene.add(box(1.8, 0.08, 0.8, 0, FLOOR + 0.76, 2.6));
-  for (const x of [-0.75, 0.75]) scene.add(box(0.2, 0.72, 0.7, x, FLOOR + 0.36, 2.6));
-  scene.add(box(0.16, 0.34, 0.16, 0.5, FLOOR + 0.97, 2.6, 0x30343e));
-
-  // West: door, bookshelf, display case
-  scene.add(box(0.06, 2.4, 1.1, -HALF + 0.03, FLOOR + 1.2, -2.2));
-  scene.add(box(0.4, 2.2, 1.6, -HALF + 0.2, FLOOR + 1.1, 2));
-  scene.add(named('resume', box(0.6, 1, 0.9, -HALF + 0.3, FLOOR + 0.5, 0)));
-
-  // Ceiling chandelier and floor medallion
-  for (const [radius, y] of [[0.9, 1.95], [0.6, 1.85], [0.3, 1.75]]) {
-    const tier = outline(new Mesh(new CylinderGeometry(radius, radius, 0.1, 12), material(0xaab2c2)));
-    tier.position.y = y;
-    scene.add(tier);
+  for (const name of ['north', 'east', 'south', 'west'] as const) {
+    const g = wall(scene, name);
+    // Skirting and stepped cornice
+    box(g, ROOM.width, 0.16, 0.05, lacquer, 0, FLOOR + 0.08, 0.025);
+    box(g, ROOM.width, 0.02, 0.06, silver, 0, FLOOR + 0.17, 0.03);
+    for (let i = 0; i < 3; i++) box(g, ROOM.width, 0.05, 0.14 - i * 0.04, i === 1 ? lacquer : silver, 0, CEILING - 0.025 - i * 0.07, (0.14 - i * 0.04) / 2);
+    box(g, ROOM.width, 0.012, 0.012, cyan, 0, CEILING - 0.24, 0.012);
   }
-  const medallion = outline(new Mesh(new CylinderGeometry(1.4, 1.4, 0.02, 16), material(0x4a5168)));
-  medallion.position.y = FLOOR + 0.01;
-  scene.add(medallion);
 
-  const sun = new DirectionalLight(0xffffff, 1.2);
-  sun.position.set(1, 2, 1.5);
-  scene.add(new HemisphereLight(0xdfe6ff, 0x404050, 1.8), sun);
+  // Fluted corner columns with stepped capitals
+  for (const x of [-1, 1])
+    for (const z of [-1, 1]) {
+      const column = new Group();
+      column.position.set(x * (HALF - 0.22), 0, z * (HALF - 0.22));
+      scene.add(column);
+      rod(column, 0.14, 0.14, ROOM.height, lacquer, 0, FLOOR + ROOM.height / 2);
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        rod(column, 0.014, 0.014, ROOM.height - 0.6, silver, Math.cos(a) * 0.14, FLOOR + ROOM.height / 2, Math.sin(a) * 0.14);
+      }
+      for (const [y, up] of [[FLOOR, 1], [CEILING, -1]])
+        for (let i = 0; i < 3; i++) box(column, 0.44 - i * 0.06, 0.09, 0.44 - i * 0.06, i === 1 ? silver : lacquer, 0, y + up * (0.045 + i * 0.09), 0);
+    }
+}
+
+function portfolio(scene: Scene) {
+  const g = wall(scene, 'north');
+  for (let row = 0; row < 3; row++)
+    for (let col = 0; col < 3; col++) {
+      const n = row * 3 + col + 1;
+      const frame = hotspot(scene, `project-0${n}`, g, 1.24, 0.79, 0.05, (col - 1) * 1.6, 1 - row);
+      box(frame, 1.16, 0.71, 0.012, black, 0, 0, 0.028);
+      picture(frame, 1.1, 0.65, art.projectArt(n), 0, 0, 0.04);
+      // Stepped corners
+      for (const x of [-1, 1])
+        for (const y of [-1, 1]) box(frame, 0.12, 0.12, 0.03, silver, x * 0.6, y * 0.375, 0.02);
+    }
+}
+
+function fireplace(scene: Scene) {
+  const g = wall(scene, 'east');
+  box(g, 2.4, 0.08, 0.8, black, 0, FLOOR + 0.04, 0.4);
+  for (const x of [-0.8, 0.8]) {
+    box(g, 0.45, 1.2, 0.4, lacquer, x, FLOOR + 0.68, 0.2);
+    for (const dx of [-0.12, 0, 0.12]) box(g, 0.035, 1.05, 0.03, silver, x + dx, FLOOR + 0.66, 0.41);
+  }
+  box(g, 2.05, 0.28, 0.4, lacquer, 0, FLOOR + 1.14, 0.2);
+  box(g, 2.3, 0.08, 0.5, silver, 0, FLOOR + 1.32, 0.25);
+  box(g, 1.15, 0.92, 0.02, black, 0, FLOOR + 0.54, 0.02);
+  for (let i = 0; i < 7; i++) {
+    const flame = mesh(g, new ConeGeometry(0.08, 0.3 + (i % 3) * 0.14, 10), new MeshBasicMaterial({ color: i % 2 ? 0x2f7fff : art.CYAN, transparent: true, opacity: 0.8 }), (i - 3) * 0.13, 0, 0.2);
+    flame.position.y = FLOOR + 0.2 + (flame.geometry as ConeGeometry).parameters.height / 2;
+  }
+  for (const y of [0.13, 0.19]) box(g, 1, 0.04, 0.12, black, 0, FLOOR + y, 0.2);
+  const glow = new PointLight(0x2f8fff, 3, 6);
+  glow.position.set(0, FLOOR + 0.5, 0.6);
+  g.add(glow);
+
+  const frame = hotspot(scene, 'about', g, 0.95, 1.2, 0.06, 0, 0.65);
+  picture(frame, 0.82, 1.07, art.portrait, 0, 0, 0.035);
+  for (const [w, y] of [[0.7, 0.64], [0.42, 0.69], [0.18, 0.74]]) box(frame, w, 0.05, 0.05, silver, 0, y, 0);
+}
+
+function phone(desk: Object3D, x: number, y: number, z: number) {
+  const g = new Group();
+  g.position.set(x, y, z);
+  desk.add(g);
+  rod(g, 0.07, 0.1, 0.05, black, 0, 0.025);
+  rod(g, 0.022, 0.028, 0.26, black, 0, 0.18);
+  rod(g, 0.032, 0.032, 0.02, silver, 0, 0.3);
+  const mouth = rod(g, 0.055, 0.02, 0.08, black, 0, 0.33, -0.04);
+  mouth.rotation.x = -Math.PI / 2;
+  mesh(g, new TorusGeometry(0.055, 0.007, 8, 24), silver, 0, 0.33, -0.082);
+  box(g, 0.09, 0.012, 0.012, silver, -0.05, 0.24);
+  rod(g, 0.022, 0.022, 0.13, black, -0.1, 0.19);
+  rod(g, 0.022, 0.045, 0.04, black, -0.1, 0.11);
+  const dial = mesh(g, new TorusGeometry(0.035, 0.01, 8, 24), silver, 0, 0.055, -0.078);
+  dial.rotation.x = -Math.PI / 2;
+}
+
+function study(scene: Scene) {
+  const g = wall(scene, 'south');
+  (picture(g, 4, 2.1, art.skyline, 0, 0.35, 0.02).material as MeshStandardMaterial).emissive.setHex(0xaaaaaa);
+  for (const x of [-2.03, -0.68, 0.68, 2.03]) box(g, 0.06, 2.2, 0.08, silver, x, 0.35, 0.05);
+  for (const y of [-0.73, 1.43]) box(g, 4.14, 0.07, 0.1, silver, 0, y, 0.05);
+  for (const [w, y] of [[3, 1.5], [1.9, 1.57], [0.9, 1.64]]) box(g, w, 0.07, 0.08, lacquer, 0, y, 0.04);
+
+  // Desk, facing the middle of the room (local z = distance from the south wall)
+  const top = FLOOR + 0.78;
+  box(g, 1.9, 0.06, 0.85, leather, 0, top, 1.4);
+  box(g, 1.94, 0.015, 0.89, silver, 0, top - 0.035, 1.4);
+  for (const x of [-0.72, 0.72]) {
+    box(g, 0.38, 0.72, 0.75, lacquer, x, FLOOR + 0.38, 1.4);
+    for (let i = 0; i < 3; i++) box(g, 0.28 - i * 0.08, 0.012, 0.012, silver, x, FLOOR + 0.55 - i * 0.12, 1.78);
+  }
+  box(g, 1.06, 0.5, 0.04, lacquer, 0, FLOOR + 0.48, 1.65);
+  box(g, 0.8, 0.012, 0.012, magenta, 0, FLOOR + 0.48, 1.675);
+  phone(g, -0.45, top + 0.03, 1.45);
+  // Lamp
+  rod(g, 0.09, 0.11, 0.03, silver, 0.55, top + 0.045, 1.3);
+  rod(g, 0.012, 0.012, 0.32, silver, 0.55, top + 0.2, 1.3);
+  const shade = mesh(g, new CylinderGeometry(0.08, 0.08, 0.34, 20, 1, false, 0, Math.PI), standard({ color: 0x1f9fc4, emissive: 0x0c4a5e }), 0.55, top + 0.37, 1.3);
+  shade.rotation.z = Math.PI / 2;
+  // Chair
+  box(g, 0.6, 0.1, 0.55, leather, 0, FLOOR + 0.5, 0.75);
+  box(g, 0.62, 0.8, 0.1, leather, 0, FLOOR + 0.92, 0.48);
+  for (const [w, y] of [[0.44, 1.36], [0.24, 1.41]]) box(g, w, 0.07, 0.1, silver, 0, FLOOR + y, 0.48);
+  rod(g, 0.04, 0.04, 0.45, silver, 0, FLOOR + 0.23, 0.75);
+  rod(g, 0.26, 0.28, 0.03, silver, 0, FLOOR + 0.015, 0.75);
+}
+
+function westWall(scene: Scene) {
+  const g = wall(scene, 'west');
+  // Door (local +x points south to north)
+  const door = 2.2;
+  box(g, 1.1, 2.4, 0.05, lacquer, door, FLOOR + 1.2, 0.025);
+  for (const x of [-0.6, 0.6]) box(g, 0.1, 2.5, 0.09, silver, door + x, FLOOR + 1.25, 0.045);
+  for (const [w, y] of [[1.3, 2.5], [0.9, 2.6], [0.5, 2.7]]) box(g, w, 0.1, 0.09, silver, door, FLOOR + y, 0.045);
+  for (let i = -3; i <= 3; i++) {
+    const ray = box(g, 0.012, 0.75, 0.01, silver, door, FLOOR + 1.6, 0.055);
+    ray.geometry.translate(0, 0.375, 0);
+    ray.rotation.z = i * 0.2;
+  }
+  rod(g, 0.035, 0.035, 0.25, silver, door - 0.4, FLOOR + 1.05, 0.1);
+
+  // Bookshelf
+  const shelf = -2;
+  box(g, 1.7, 2.3, 0.04, black, shelf, FLOOR + 1.15, 0.02);
+  for (const x of [-0.85, 0.85]) box(g, 0.07, 2.3, 0.4, lacquer, shelf + x, FLOOR + 1.15, 0.2);
+  const spines = [0x1a2a6c, 0x45204f, 0x0f5c6e, 0x8c94a8, 0x23233a].map((color) => standard({ color, roughness: 0.6 }));
+  for (let level = 0; level < 5; level++) {
+    const y = FLOOR + 0.1 + level * 0.54;
+    box(g, 1.7, 0.04, 0.4, lacquer, shelf, y, 0.2);
+    box(g, 1.7, 0.012, 0.012, silver, shelf, y, 0.406);
+    if (level === 4) break;
+    for (let i = 0, x = -0.78; x < 0.72; i++) {
+      const w = 0.045 + ((i * 7 + level) % 4) * 0.012;
+      const h = 0.28 + ((i * 5 + level * 3) % 5) * 0.035;
+      if ((i + level * 2) % 11 !== 9) box(g, w, h, 0.24, spines[(i * 3 + level) % 5], shelf + x + w / 2, y + 0.02 + h / 2, 0.2);
+      x += w + 0.008;
+    }
+  }
+
+  // Display case holding the résumé
+  const stand = hotspot(scene, 'resume', g, 0.9, 0.08, 0.6, 0, FLOOR + 0.92, 0.45);
+  box(stand, 0.7, 0.82, 0.45, lacquer, 0, -0.45);
+  for (const x of [-0.28, 0, 0.28]) box(stand, 0.035, 0.7, 0.02, silver, x, -0.45, 0.235);
+  const page = picture(stand, 0.34, 0.45, art.dossier, 0, 0.19, -0.02);
+  page.rotation.x = -0.4;
+  const glass = standard({ color: 0x9fdcff, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.5, depthWrite: false });
+  box(stand, 0.8, 0.5, 0.5, glass, 0, 0.29);
+  for (const x of [-0.4, 0.4])
+    for (const z of [-0.25, 0.25]) box(stand, 0.02, 0.5, 0.02, silver, x, 0.29, z);
+  for (const z of [-0.25, 0.25]) box(stand, 0.82, 0.02, 0.02, silver, 0, 0.54, z);
+  for (const x of [-0.4, 0.4]) box(stand, 0.02, 0.02, 0.5, silver, x, 0.54, 0);
+}
+
+function ceilingAndFloor(scene: Scene) {
+  const disc = mesh(scene, new CircleGeometry(1.5, 64), standard({ map: art.texture(1024, 1024, art.medallion), roughness: 0.25, metalness: 0.4 }), 0, FLOOR + 0.008);
+  disc.rotation.x = -Math.PI / 2;
+
+  const lit = standard({ color: 0x9fb0d0, emissive: 0x34456e });
+  rod(scene, 0.03, 0.03, 0.3, silver, 0, CEILING - 0.15);
+  [[0.8, 0.3], [0.55, 0.4], [0.3, 0.5]].forEach(([radius, drop]) => {
+    const ring = mesh(scene, new TorusGeometry(radius, 0.025, 8, 48), silver, 0, CEILING - drop);
+    ring.rotation.x = Math.PI / 2;
+    const count = Math.round(radius * 36);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const prism = box(scene, 0.035, 0.18, 0.012, lit, Math.cos(a) * radius, CEILING - drop - 0.09, Math.sin(a) * radius);
+      prism.rotation.y = -a + Math.PI / 2;
+    }
+  });
+  mesh(scene, new SphereGeometry(0.09, 24, 16), lit, 0, CEILING - 0.62);
+  for (let i = 0; i < 16; i++) {
+    const long = i % 2 === 0;
+    const ray = box(scene, 0.035, 0.012, long ? 1.1 : 0.7, silver, 0, CEILING - 0.01);
+    ray.geometry.translate(0, 0, long ? 0.75 : 0.55);
+    ray.rotation.y = (i * Math.PI) / 8;
+  }
+}
+
+export function buildRoom(renderer: WebGLRenderer) {
+  const scene = new Scene();
+  scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.35;
+
+  shell(scene);
+  portfolio(scene);
+  fireplace(scene);
+  study(scene);
+  westWall(scene);
+  ceilingAndFloor(scene);
+
+  const key = new DirectionalLight(0xaab8ff, 0.6);
+  key.position.set(1, 2, 1.5);
+  const lamp = new PointLight(0xd8e4ff, 9, 12);
+  lamp.position.set(0, CEILING - 0.8, 0);
+  scene.add(new HemisphereLight(0x8090d0, 0x202040, 1), key, lamp);
 
   return scene;
 }

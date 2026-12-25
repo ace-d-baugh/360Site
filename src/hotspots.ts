@@ -1,6 +1,6 @@
 import {
-  Box3, BufferGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, Mesh, MeshLambertMaterial,
-  PerspectiveCamera, Raycaster, Scene, Vector2, Vector3,
+  AdditiveBlending, Box3, BufferGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
+  PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3,
 } from 'three';
 import data from './hotspots.json';
 import { createControls } from './controls';
@@ -20,21 +20,18 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
   const menu = document.querySelector<HTMLElement>('#links')!;
   const dialog = document.querySelector<HTMLDialogElement>('#panel')!;
   const raycaster = new Raycaster();
-  const solids = scene.children.filter((o): o is Mesh => o instanceof Mesh);
-  const items = new Map<Mesh, { spot: Hotspot; glow: LineSegments<BufferGeometry> }>();
+  const items = new Map<Mesh, { spot: Hotspot; halo: Mesh; bounds: Box3 }>();
   let active: Mesh | null = null;
   let mouse: { x: number; y: number } | null = null;
 
   const controls = createControls(camera, canvas, update, tap);
 
   for (const spot of data as Hotspot[]) {
-    const mesh = scene.getObjectByName(spot.id) as Mesh<BufferGeometry, MeshLambertMaterial> | undefined;
+    const mesh = scene.getObjectByName(spot.id) as Mesh<BufferGeometry, MeshStandardMaterial> | undefined;
     if (!mesh) continue;
-    const glow = new LineSegments(new EdgesGeometry(mesh.geometry), new LineBasicMaterial({ color: GLOW }));
-    glow.scale.setScalar(1.04);
-    glow.visible = false;
-    mesh.add(glow);
-    items.set(mesh, { spot, glow });
+    mesh.updateWorldMatrix(true, true);
+    const bounds = new Box3().setFromObject(mesh);
+    items.set(mesh, { spot, halo: createHalo(mesh, bounds), bounds });
 
     const button = document.createElement('button');
     button.textContent = spot.label;
@@ -51,13 +48,44 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
     const rect = canvas.getBoundingClientRect();
     const point = new Vector2(((x - rect.left) / rect.width) * 2 - 1, 1 - ((y - rect.top) / rect.height) * 2);
     raycaster.setFromCamera(point, camera);
-    const hit = raycaster.intersectObjects(solids, false)[0]?.object as Mesh | undefined;
-    return hit && items.has(hit) ? hit : null;
+    // The nearest surface wins; it may be a part of a hotspot.
+    let hit: Object3D | null | undefined = raycaster.intersectObjects(scene.children).find((i) => i.object instanceof Mesh)?.object;
+    while (hit && !items.has(hit as Mesh)) hit = hit.parent;
+    return (hit as Mesh | null | undefined) ?? null;
+  }
+
+  // A pool of light behind a wall hanging, or on the floor under furniture.
+  function createHalo(mesh: Mesh, bounds: Box3) {
+    const size = bounds.getSize(new Vector3());
+    const center = bounds.getCenter(new Vector3());
+    const hanging = Math.min(size.x, size.z) < 0.2;
+    const halo = new Mesh(
+      hanging ? new PlaneGeometry(Math.max(size.x, size.z) + 0.14, size.y + 0.14) : new PlaneGeometry(size.x + 0.4, size.z + 0.4),
+      new MeshBasicMaterial({ color: GLOW, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }),
+    );
+    if (hanging) {
+      // Against the wall, facing the middle of the room.
+      const normal = new Vector3(0, 0, 1).applyQuaternion(mesh.quaternion);
+      halo.position.copy(center).addScaledVector(normal, -Math.min(size.x, size.z) / 2 + 0.004);
+      halo.quaternion.copy(mesh.quaternion);
+    } else {
+      halo.position.set(center.x, -1.585, center.z);
+      halo.rotation.x = -Math.PI / 2;
+    }
+    halo.visible = false;
+    halo.raycast = () => {};
+    scene.add(halo);
+    return halo;
   }
 
   function highlight(mesh: Mesh, on: boolean) {
-    items.get(mesh)!.glow.visible = on;
-    (mesh.material as MeshLambertMaterial).emissive.setHex(on ? 0x0b4a66 : 0);
+    items.get(mesh)!.halo.visible = on;
+    (mesh.material as MeshStandardMaterial).emissive.setHex(on ? 0x1a8fc0 : 0);
+    // Brighten the artwork too.
+    mesh.traverse((part) => {
+      const material = (part as Mesh).material as MeshStandardMaterial | undefined;
+      if (material?.emissiveMap) material.emissive.setHex(on ? 0xcccccc : 0x555555);
+    });
   }
 
   function select(mesh: Mesh | null) {
@@ -76,7 +104,7 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
     label.hidden = !active;
     if (!active) return;
     camera.updateMatrixWorld();
-    const bounds = new Box3().setFromObject(active);
+    const { spot, bounds } = items.get(active)!;
     const anchor = bounds.getCenter(new Vector3());
     anchor.y = bounds.max.y;
     anchor.project(camera);
@@ -84,7 +112,7 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
       label.hidden = true;
       return;
     }
-    label.textContent = items.get(active)!.spot.label;
+    label.textContent = spot.label;
     const x = ((anchor.x + 1) / 2) * canvas.clientWidth;
     const y = ((1 - anchor.y) / 2) * canvas.clientHeight;
     const half = label.offsetWidth / 2 + 8;

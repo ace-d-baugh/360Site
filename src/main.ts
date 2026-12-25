@@ -5,7 +5,7 @@ import { buildRoom } from './room';
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 const renderer = new WebGLRenderer({ canvas, antialias: true });
 const camera = new PerspectiveCamera(70, 1, 0.1, 50);
-const scene = buildRoom();
+const scene = buildRoom(renderer);
 
 let queued = false;
 function render() {
