@@ -73,9 +73,9 @@ Resume and About open as in-room overlay panels with placeholder text.
 Phone, ceiling and floor are decorative, with no highlight or link.
 
 ## Hosting
-RackNerd VPS: upload the static `dist/` build and serve it with the existing web server, with HTTPS. Preview on a subdomain before switching the domain.
+RackNerd VPS: Nginx; upload the static `dist/` build and serve it over HTTPS. Preview on a subdomain before switching the domain.
 
 ## Open items
 - Sound (suggested: fire and rain, off by default)
-- VPS web server (Nginx, Apache or a control panel) and OS
+- VPS OS
 - Pages on digitalelegance.com to keep
