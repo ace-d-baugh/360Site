@@ -1,0 +1,32 @@
+import { PerspectiveCamera, WebGLRenderer } from 'three';
+import { createControls } from './controls';
+import { buildRoom } from './room';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
+const renderer = new WebGLRenderer({ canvas, antialias: true });
+const camera = new PerspectiveCamera(70, 1, 0.1, 50);
+const scene = buildRoom();
+
+let queued = false;
+function render() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    renderer.render(scene, camera);
+  });
+}
+
+function resize() {
+  const { clientWidth: w, clientHeight: h } = canvas;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  render();
+}
+
+createControls(camera, canvas, render);
+addEventListener('resize', resize);
+resize();
+canvas.focus();
