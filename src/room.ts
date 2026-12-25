@@ -5,6 +5,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as art from './textures';
+import { flame, rain } from './effects';
 
 // Metres. The camera is at the origin, at eye height.
 export const ROOM = { width: 8, height: 3.6, depth: 8, eye: 1.6 };
@@ -14,12 +15,21 @@ const CEILING = FLOOR + ROOM.height;
 const HALF = ROOM.width / 2;
 
 const standard = (params: MeshStandardMaterialParameters) => new MeshStandardMaterial(params);
-const silver = standard({ color: 0xc0c8d8, metalness: 0.9, roughness: 0.3 });
+const silver = standard({ color: 0xc0c8d8, metalness: 0.9, roughness: 0.48 });
 const lacquer = standard({ color: 0x0d1538, metalness: 0.4, roughness: 0.25 });
 const black = standard({ color: 0x06070d, metalness: 0.6, roughness: 0.3 });
 const leather = standard({ color: 0x1a2350, roughness: 0.6 });
-const cyan = new MeshBasicMaterial({ color: art.CYAN });
-const magenta = new MeshBasicMaterial({ color: art.MAGENTA });
+/** Per-frame updates, in seconds. */
+export const animations: ((time: number) => void)[] = [];
+
+// Brighter than white, so that only the neon, the fire and the lights bloom.
+const neon = (color: string) => {
+  const material = new MeshBasicMaterial({ color });
+  material.color.multiplyScalar(2.2);
+  return material;
+};
+const cyan = neon(art.CYAN);
+const magenta = neon(art.MAGENTA);
 
 function mesh(parent: Object3D, geometry: BufferGeometry, material: MeshStandardMaterial | MeshBasicMaterial, x = 0, y = 0, z = 0) {
   const m = new Mesh(geometry, material);
@@ -52,7 +62,7 @@ function wall(scene: Scene, side: 'north' | 'east' | 'south' | 'west') {
 
 // Hotspots are top-level meshes named after their entry in hotspots.json; their materials are not shared.
 function hotspot(scene: Scene, id: string, on: Group, w: number, h: number, d: number, x: number, y: number, z = d / 2) {
-  const body = box(on, w, h, d, standard({ color: 0xc0c8d8, metalness: 0.9, roughness: 0.3 }), x, y, z);
+  const body = box(on, w, h, d, silver.clone(), x, y, z);
   body.name = id;
   on.updateMatrixWorld();
   scene.attach(body);
@@ -62,7 +72,7 @@ function hotspot(scene: Scene, id: string, on: Group, w: number, h: number, d: n
 function shell(scene: Scene) {
   const side = () =>
     standard({ map: art.texture(256, 1024, art.wallPaper, 8, 1), side: BackSide, roughness: 0.7 });
-  const floor = standard({ map: art.texture(256, 256, art.floorTiles, 8, 8), side: BackSide, roughness: 0.2, metalness: 0.3 });
+  const floor = standard({ map: art.texture(256, 256, art.floorTiles, 8, 8), side: BackSide, roughness: 0.4, metalness: 0.3 });
   const ceiling = standard({ map: art.texture(512, 512, art.ceilingCoffer, 4, 4), side: BackSide });
   // Face order: +x, -x, ceiling, floor, +z, -z
   const room = new Mesh(new BoxGeometry(ROOM.width, ROOM.height, ROOM.depth), [side(), side(), ceiling, floor, side(), side()]);
@@ -118,14 +128,20 @@ function fireplace(scene: Scene) {
   box(g, 2.05, 0.28, 0.4, lacquer, 0, FLOOR + 1.14, 0.2);
   box(g, 2.3, 0.08, 0.5, silver, 0, FLOOR + 1.32, 0.25);
   box(g, 1.15, 0.92, 0.02, black, 0, FLOOR + 0.54, 0.02);
-  for (let i = 0; i < 7; i++) {
-    const flame = mesh(g, new ConeGeometry(0.08, 0.3 + (i % 3) * 0.14, 10), new MeshBasicMaterial({ color: i % 2 ? 0x2f7fff : art.CYAN, transparent: true, opacity: 0.8 }), (i - 3) * 0.13, 0, 0.2);
-    flame.position.y = FLOOR + 0.2 + (flame.geometry as ConeGeometry).parameters.height / 2;
-  }
   for (const y of [0.13, 0.19]) box(g, 1, 0.04, 0.12, black, 0, FLOOR + y, 0.2);
-  const glow = new PointLight(0x2f8fff, 3, 6);
-  glow.position.set(0, FLOOR + 0.5, 0.6);
+  const fire = flame(1.05, 0.8);
+  fire.position.set(0, FLOOR + 0.6, 0.27);
+  const back = flame(0.9, 0.65);
+  back.position.set(0.05, FLOOR + 0.52, 0.12);
+  g.add(fire, back);
+  const glow = new PointLight(0x2f8fff, 5, 8);
+  glow.position.set(0, FLOOR + 0.6, 0.7);
   g.add(glow);
+  animations.push((time) => {
+    fire.material.uniforms.time.value = time;
+    back.material.uniforms.time.value = time + 7;
+    glow.intensity = 5 + Math.sin(time * 9) * 0.5 + Math.sin(time * 23) * 0.35;
+  });
 
   const frame = hotspot(scene, 'about', g, 0.95, 1.2, 0.06, 0, 0.65);
   picture(frame, 0.82, 1.07, art.portrait, 0, 0, 0.035);
@@ -152,6 +168,16 @@ function phone(desk: Object3D, x: number, y: number, z: number) {
 function study(scene: Scene) {
   const g = wall(scene, 'south');
   (picture(g, 4, 2.1, art.skyline, 0, 0.35, 0.02).material as MeshStandardMaterial).emissive.setHex(0xaaaaaa);
+  const glass = rain(4, 2.1);
+  glass.position.set(0, 0.35, 0.03);
+  g.add(glass);
+  animations.push((time) => (glass.material.uniforms.time.value = time));
+  // City light spilling in
+  for (const [color, x] of [[0xff3dae, -1.3], [0x35d6ff, 1.3]]) {
+    const spill = new PointLight(color, 1.2, 4);
+    spill.position.set(x, 0.3, 0.5);
+    g.add(spill);
+  }
   for (const x of [-2.03, -0.68, 0.68, 2.03]) box(g, 0.06, 2.2, 0.08, silver, x, 0.35, 0.05);
   for (const y of [-0.73, 1.43]) box(g, 4.14, 0.07, 0.1, silver, 0, y, 0.05);
   for (const [w, y] of [[3, 1.5], [1.9, 1.57], [0.9, 1.64]]) box(g, w, 0.07, 0.08, lacquer, 0, y, 0.04);
@@ -172,6 +198,9 @@ function study(scene: Scene) {
   rod(g, 0.012, 0.012, 0.32, silver, 0.55, top + 0.2, 1.3);
   const shade = mesh(g, new CylinderGeometry(0.08, 0.08, 0.34, 20, 1, false, 0, Math.PI), standard({ color: 0x1f9fc4, emissive: 0x0c4a5e }), 0.55, top + 0.37, 1.3);
   shade.rotation.z = Math.PI / 2;
+  const pool = new PointLight(0x8fe4ff, 0.8, 2.5);
+  pool.position.set(0.55, top + 0.3, 1.3);
+  g.add(pool);
   // Chair
   box(g, 0.6, 0.1, 0.55, leather, 0, FLOOR + 0.5, 0.75);
   box(g, 0.62, 0.8, 0.1, leather, 0, FLOOR + 0.92, 0.48);
@@ -227,10 +256,10 @@ function westWall(scene: Scene) {
 }
 
 function ceilingAndFloor(scene: Scene) {
-  const disc = mesh(scene, new CircleGeometry(1.5, 64), standard({ map: art.texture(1024, 1024, art.medallion), roughness: 0.25, metalness: 0.4 }), 0, FLOOR + 0.008);
+  const disc = mesh(scene, new CircleGeometry(1.5, 64), standard({ map: art.texture(1024, 1024, art.medallion), roughness: 0.5, metalness: 0.4 }), 0, FLOOR + 0.008);
   disc.rotation.x = -Math.PI / 2;
 
-  const lit = standard({ color: 0x9fb0d0, emissive: 0x34456e });
+  const lit = standard({ color: 0x55668c, emissive: 0x5a72b0, roughness: 0.8 });
   rod(scene, 0.03, 0.03, 0.3, silver, 0, CEILING - 0.15);
   [[0.8, 0.3], [0.55, 0.4], [0.3, 0.5]].forEach(([radius, drop]) => {
     const ring = mesh(scene, new TorusGeometry(radius, 0.025, 8, 48), silver, 0, CEILING - drop);
@@ -254,7 +283,7 @@ function ceilingAndFloor(scene: Scene) {
 export function buildRoom(renderer: WebGLRenderer) {
   const scene = new Scene();
   scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.35;
+  scene.environmentIntensity = 0.25;
 
   shell(scene);
   portfolio(scene);
@@ -263,11 +292,11 @@ export function buildRoom(renderer: WebGLRenderer) {
   westWall(scene);
   ceilingAndFloor(scene);
 
-  const key = new DirectionalLight(0xaab8ff, 0.6);
+  const key = new DirectionalLight(0x8090ff, 0.35);
   key.position.set(1, 2, 1.5);
-  const lamp = new PointLight(0xd8e4ff, 9, 12);
-  lamp.position.set(0, CEILING - 0.8, 0);
-  scene.add(new HemisphereLight(0x8090d0, 0x202040, 1), key, lamp);
+  const lamp = new PointLight(0xc8d4ff, 4, 12);
+  lamp.position.set(0, CEILING - 1, 0);
+  scene.add(new HemisphereLight(0x6070c0, 0x101030, 0.7), key, lamp);
 
   return scene;
 }
