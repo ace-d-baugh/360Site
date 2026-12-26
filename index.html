@@ -6,7 +6,7 @@
     <title>Digital Elegance | Portfolio</title>
     <meta name="description" content="Step into an Art Deco office with a cyberpunk twist and explore the Digital Elegance portfolio in 360 degrees." />
     <meta name="theme-color" content="#0b1330" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href="https://digitalelegance.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Digital Elegance | Portfolio" />
@@ -41,8 +41,12 @@
       dialog::backdrop { background: #05081599; }
       dialog h2 { margin-top: 0; }
       dialog p { white-space: pre-line; }
-      #panel-links a { display: block; color: #35d6ff; margin-bottom: 6px; }
-      #panel-links:not(:empty) { margin-bottom: 14px; }
+      h3 { margin: 18px 0 6px; font-size: 1.05em; color: #35d6ff; }
+      .links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 14px; }
+      .links a { color: #35d6ff; }
+      .logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-bottom: 14px; }
+      .logos img { width: 100%; height: 72px; object-fit: contain; box-sizing: border-box; padding: 8px; background: #e8edf5; }
+      dialog > form[method='dialog'] { position: sticky; bottom: 0; }
       #contact-form { display: grid; gap: 10px; margin-bottom: 10px; }
       #contact-form label { display: grid; gap: 4px; font: 15px system-ui, sans-serif; }
       input, textarea { box-sizing: border-box; width: 100%; padding: 8px; font: 16px system-ui, sans-serif; color: #e8edf5; background: #050a1f; border: 1px solid #6d7794; resize: vertical; }
@@ -62,8 +66,7 @@
     <noscript><style>#loading, #menu { display: none; }</style><p style="position: fixed; inset: 24px; color: #e8edf5">Digital Elegance portfolio. Please turn on JavaScript to view it.</p></noscript>
     <dialog id="panel" aria-labelledby="panel-title">
       <h2 id="panel-title"></h2>
-      <p></p>
-      <div id="panel-links"></div>
+      <div id="panel-body"></div>
       <form id="contact-form" hidden>
         <label>Name <input name="name" autocomplete="name" maxlength="100" required /></label>
         <label>Email <input name="email" type="email" autocomplete="email" maxlength="200" required /></label>

@@ -51,29 +51,24 @@ A night-time Art Deco office with a cyberpunk twist. Candidate replacement for d
 6. Performance, browser testing, preview deploy
 7. Domain switch, with redirects for existing digitalelegance.com URLs
 
-## Panels
-Resume and About open as in-room overlay panels with placeholder text.
-
-## Placeholder projects
-3×3 grid on the north wall; each links to `#` until replaced.
-
-| # | Title |
+## Links
+| Object | Content |
 |---|---|
-| 1 | Project 01 |
-| 2 | Project 02 |
-| 3 | Project 03 |
-| 4 | Project 04 |
-| 5 | Project 05 |
-| 6 | Project 06 |
-| 7 | Project 07 |
-| 8 | Project 08 |
-| 9 | Project 09 |
+| Nine frames | Featured projects |
+| Plate above the frames | All projects |
+| Portrait | Introduction, journey, values, hobbies |
+| Mantle plaques | Certificates and awards |
+| Bookshelf | Skills |
+| Display case | Resume PDF |
+| Phone | Contact details, socials, form |
+| Floor medallion | Testimonials |
+| Chandelier | Trusted by |
+| Door | Fine art (coming soon) |
+
+Content lives in `src/hotspots.json` and `src/projects.json`.
 
 ## Contact
 The phone opens a panel with contact details and a form. The form posts JSON to `VITE_CONTACT_ENDPOINT`. Owner will connect it later, possibly reusing what runs at digitalelegance.com/finecode.
-
-## Inactive for now
-Ceiling and floor are decorative, with no highlight or link.
 
 ## Hosting
 RackNerd VPS: Nginx; upload the static `dist/` build and serve it over HTTPS. Preview on a subdomain before switching the domain.
@@ -81,4 +76,4 @@ RackNerd VPS: Nginx; upload the static `dist/` build and serve it over HTTPS. Pr
 ## Open items
 - Sound (suggested: fire and rain, off by default)
 - VPS OS
-- Pages on digitalelegance.com to keep
+- Keep `/lizvitation` working after the switch; redirect `/finecode/*` and `/fineart`

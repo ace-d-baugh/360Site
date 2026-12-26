@@ -130,21 +130,50 @@ export const skyline: Draw = (ctx, w, h) => {
   }
 };
 
-export function projectArt(number: number): Draw {
+export function projectArt(title: string): Draw {
   return (ctx, w, h) => {
-    const next = random(number * 97);
-    const accent = number % 2 ? CYAN : MAGENTA;
+    const next = random(title.length * 97);
     ctx.fillStyle = NAVY;
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#3b4a80';
     ctx.lineWidth = 3;
     fan(ctx, w / 2, h, h * 0.9, 6 + Math.floor(next() * 10));
-    ctx.strokeStyle = accent;
+    ctx.strokeStyle = CYAN;
     ctx.strokeRect(14, 14, w - 28, h - 28);
-    ctx.fillStyle = SILVER;
-    ctx.font = '600 54px "Century Gothic", Futura, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`PROJECT ${String(number).padStart(2, '0')}`, w / 2, h * 0.48);
+    label(ctx, title, w / 2, h / 2, w - 60, 56);
+  };
+}
+
+function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, size: number, color = SILVER) {
+  ctx.fillStyle = color;
+  ctx.font = `600 ${size}px "Century Gothic", Futura, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y, max);
+}
+
+export function plate(text: string): Draw {
+  return (ctx, w, h) => {
+    ctx.fillStyle = NAVY;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = CYAN;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    label(ctx, text, w / 2, h / 2, w - 30, Math.round(h * 0.55));
+  };
+}
+
+export function certificate(title: string, subtitle: string): Draw {
+  return (ctx, w, h) => {
+    ctx.fillStyle = NAVY;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = SILVER;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(16, 16, w - 32, h - 32);
+    ctx.lineWidth = 3;
+    fan(ctx, w / 2, h - 28, w * 0.18, 8);
+    label(ctx, title, w / 2, h * 0.3, w - 60, title.length < 3 ? 130 : 78);
+    label(ctx, subtitle, w / 2, h * 0.56, w - 60, 46, CYAN);
   };
 }
 

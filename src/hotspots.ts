@@ -1,19 +1,10 @@
 import {
-  AdditiveBlending, Box3, BufferGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
+  AdditiveBlending, Box3, BufferGeometry, CircleGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
   PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3,
 } from 'three';
-import data from './hotspots.json';
 import { setUpContactForm } from './contact';
+import { Hotspot, hotspots, renderContent } from './content';
 import { createControls } from './controls';
-
-export interface Hotspot {
-  id: string;
-  label: string;
-  url?: string;
-  panel?: string;
-  form?: boolean;
-  links?: { text: string; href: string }[];
-}
 
 const VIEW_KEY = 'view';
 const GLOW = 0x35d6ff;
@@ -30,7 +21,7 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
   const contact = setUpContactForm(dialog);
   const controls = createControls(camera, canvas, update, tap);
 
-  for (const spot of data as Hotspot[]) {
+  for (const spot of hotspots) {
     const mesh = scene.getObjectByName(spot.id) as Mesh<BufferGeometry, MeshStandardMaterial> | undefined;
     if (!mesh) continue;
     mesh.updateWorldMatrix(true, true);
@@ -62,11 +53,11 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
   function createHalo(mesh: Mesh, bounds: Box3) {
     const size = bounds.getSize(new Vector3());
     const center = bounds.getCenter(new Vector3());
-    const { onSurface } = mesh.userData;
-    const hanging = !onSurface && Math.min(size.x, size.z) < 0.2;
+    const { onSurface, discAt } = mesh.userData;
+    const hanging = !onSurface && discAt === undefined && Math.min(size.x, size.z) < 0.2;
     const spread = onSurface ? 0.14 : 0.4;
     const halo = new Mesh(
-      hanging ? new PlaneGeometry(Math.max(size.x, size.z) + 0.14, size.y + 0.14) : new PlaneGeometry(size.x + spread, size.z + spread),
+      discAt !== undefined ? new CircleGeometry(size.x / 2 + 0.12, 64) : hanging ? new PlaneGeometry(Math.max(size.x, size.z) + 0.14, size.y + 0.14) : new PlaneGeometry(size.x + spread, size.z + spread),
       new MeshBasicMaterial({ color: GLOW, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }),
     );
     if (hanging) {
@@ -75,8 +66,8 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
       halo.position.copy(center).addScaledVector(normal, -Math.min(size.x, size.z) / 2 + 0.004);
       halo.quaternion.copy(mesh.quaternion);
     } else {
-      halo.position.set(center.x, onSurface ? bounds.min.y + 0.004 : -1.585, center.z);
-      halo.rotation.x = -Math.PI / 2;
+      halo.position.set(center.x, discAt ?? (onSurface ? bounds.min.y + 0.004 : -1.585), center.z);
+      halo.rotation.x = discAt > 0 ? Math.PI / 2 : -Math.PI / 2;
     }
     halo.visible = false;
     halo.raycast = () => {};
@@ -86,11 +77,11 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
 
   function highlight(mesh: Mesh, on: boolean) {
     items.get(mesh)!.halo.visible = on;
-    (mesh.material as MeshStandardMaterial).emissive.setHex(on ? 0x1a8fc0 : 0);
-    // Brighten the artwork too.
+    // Artwork brightens; plain surfaces take on the glow colour.
     mesh.traverse((part) => {
       const material = (part as Mesh).material as MeshStandardMaterial | undefined;
       if (material?.emissiveMap) material.emissive.setHex(on ? 0xcccccc : 0x555555);
+      else if (part === mesh) material!.emissive.setHex(on ? 0x1a8fc0 : mesh.userData.glow ?? 0);
     });
   }
 
@@ -134,7 +125,7 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
   }
 
   function face(mesh: Mesh) {
-    const { x, y, z } = mesh.position;
+    const { x, y, z } = items.get(mesh)!.bounds.getCenter(new Vector3());
     controls.set(Math.atan2(-x, -z), Math.atan2(y, Math.hypot(x, z)));
   }
 
@@ -146,32 +137,17 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
   });
   canvas.addEventListener('pointerdown', () => (details.open = false));
 
-  function anchor({ text, href }: { text: string; href: string }) {
-    const a = document.createElement('a');
-    a.textContent = text;
-    a.href = href;
-    // Web links open in a new tab, so the room stays where it was.
-    if (href.startsWith('https:')) {
-      a.target = '_blank';
-      a.rel = 'noopener';
-    }
-    return a;
-  }
-
   function open(spot: Hotspot) {
     details.open = false;
-    if (spot.url && spot.url !== '#') {
-      sessionStorage.setItem(VIEW_KEY, JSON.stringify(controls.get()));
-      location.assign(spot.url);
-      return;
-    }
     dialog.querySelector('h2')!.textContent = spot.label;
-    dialog.querySelector('p')!.textContent = spot.panel ?? 'Placeholder project. No link yet.';
-    dialog.querySelector('#panel-links')!.replaceChildren(...(spot.links ?? []).map(anchor));
+    const body = dialog.querySelector<HTMLElement>('#panel-body')!;
+    body.replaceChildren();
+    renderContent(body, spot);
     contact.hidden = !spot.form;
     mouse = null;
     select(null);
     dialog.showModal();
+    dialog.scrollTop = 0;
   }
 
   function tap(x: number, y: number, pointerType: string) {
@@ -207,6 +183,7 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
     backdrop = false;
   });
 
+  addEventListener('pagehide', () => sessionStorage.setItem(VIEW_KEY, JSON.stringify(controls.get())));
   const saved = sessionStorage.getItem(VIEW_KEY);
   if (saved) {
     const view = JSON.parse(saved);

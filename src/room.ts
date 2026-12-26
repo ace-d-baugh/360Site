@@ -1,10 +1,11 @@
 import {
   BackSide, BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight,
   Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, MeshStandardMaterialParameters,
-  Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, SphereGeometry, TorusGeometry, WebGLRenderer,
+  Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, SphereGeometry, SRGBColorSpace, TextureLoader, TorusGeometry, WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as art from './textures';
+import { asset, featured } from './content';
 import { flame, rain } from './effects';
 
 // Metres. The camera is at the origin, at eye height.
@@ -61,8 +62,8 @@ function wall(scene: Scene, side: 'north' | 'east' | 'south' | 'west') {
 }
 
 // Hotspots are top-level meshes named after their entry in hotspots.json; their materials are not shared.
-function hotspot(scene: Scene, id: string, on: Group, w: number, h: number, d: number, x: number, y: number, z = d / 2) {
-  const body = box(on, w, h, d, silver.clone(), x, y, z);
+function hotspot(scene: Scene, id: string, on: Group, w: number, h: number, d: number, x: number, y: number, z = d / 2, material = silver) {
+  const body = box(on, w, h, d, material.clone(), x, y, z);
   body.name = id;
   on.updateMatrixWorld();
   scene.attach(body);
@@ -111,11 +112,50 @@ function portfolio(scene: Scene) {
       const n = row * 3 + col + 1;
       const frame = hotspot(scene, `project-0${n}`, g, 1.24, 0.79, 0.05, (col - 1) * 1.6, 1 - row);
       box(frame, 1.16, 0.71, 0.012, black, 0, 0, 0.028);
-      picture(frame, 1.1, 0.65, art.projectArt(n), 0, 0, 0.04);
+      const shot = picture(frame, 1.1, 0.65, art.projectArt(featured[n - 1].title), 0, 0, 0.04);
+      if (featured[n - 1].image) screenshot(shot.material as MeshStandardMaterial, asset(featured[n - 1].image), 1.1 / 0.65);
       // Stepped corners
       for (const x of [-1, 1])
         for (const y of [-1, 1]) box(frame, 0.12, 0.12, 0.03, silver, x * 0.6, y * 0.375, 0.02);
     }
+
+  // Plate under the cornice that lists every project
+  const plate = hotspot(scene, 'projects', g, 1, 0.2, 0.04, 0, 1.58);
+  picture(plate, 0.94, 0.15, art.plate('VIEW ALL PROJECTS'), 0, 0, 0.025);
+}
+
+/** Swaps in a screenshot once it loads, cropped from the top to fill the frame. */
+function screenshot(material: MeshStandardMaterial, url: string, aspect: number) {
+  new TextureLoader().load(url, (map) => {
+    const image = map.image as HTMLImageElement;
+    const own = image.width / image.height;
+    if (own > aspect) {
+      map.repeat.set(aspect / own, 1);
+      map.offset.set((1 - aspect / own) / 2, 0);
+    } else {
+      map.repeat.set(1, own / aspect);
+      map.offset.set(0, 1 - own / aspect);
+    }
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = 8;
+    material.map = material.emissiveMap = map;
+    material.needsUpdate = true;
+  });
+}
+
+function mantle(scene: Scene, g: Group) {
+  const top = FLOOR + 1.36;
+  const items = [
+    ['cert-degree', 'B.S.', 'WEB DEVELOPMENT', -1.0],
+    ['cert-mobile', 'MOBILE', 'CERTIFICATE', -0.66],
+    ['cert-marketing', 'MARKETING', 'CERTIFICATE', 0.66],
+    ['awards', '★', 'AWARDS', 1.0],
+  ] as const;
+  for (const [id, title, subtitle, x] of items) {
+    const plaque = hotspot(scene, id, g, 0.3, 0.26, 0.04, x, top + 0.14, 0.25);
+    plaque.userData.onSurface = true;
+    picture(plaque, 0.26, 0.22, art.certificate(title, subtitle), 0, 0, 0.022);
+  }
 }
 
 function fireplace(scene: Scene) {
@@ -142,6 +182,8 @@ function fireplace(scene: Scene) {
     back.material.uniforms.time.value = time + 7;
     glow.intensity = 5 + Math.sin(time * 9) * 0.5 + Math.sin(time * 23) * 0.35;
   });
+
+  mantle(scene, g);
 
   const frame = hotspot(scene, 'about', g, 0.95, 1.2, 0.06, 0, 0.65);
   picture(frame, 0.82, 1.07, art.portrait, 0, 0, 0.035);
@@ -219,35 +261,40 @@ function study(scene: Scene) {
 
 function westWall(scene: Scene) {
   const g = wall(scene, 'west');
-  // Door (local +x points south to north)
-  const door = 2.2;
-  box(g, 1.1, 2.4, 0.05, lacquer, door, FLOOR + 1.2, 0.025);
-  for (const x of [-0.6, 0.6]) box(g, 0.1, 2.5, 0.09, silver, door + x, FLOOR + 1.25, 0.045);
-  for (const [w, y] of [[1.3, 2.5], [0.9, 2.6], [0.5, 2.7]]) box(g, w, 0.1, 0.09, silver, door, FLOOR + y, 0.045);
+  // Door (local +x points south to north), leading to the fine art gallery
+  const x0 = 2.2;
+  const door = hotspot(scene, 'fineart', g, 1.1, 2.4, 0.05, x0, FLOOR + 1.2, 0.025, lacquer);
+  for (const x of [-0.6, 0.6]) box(door, 0.1, 2.5, 0.09, silver, x, 0.05, 0.02);
+  for (const [w, y] of [[1.3, 1.3], [0.9, 1.4], [0.5, 1.5]]) box(door, w, 0.1, 0.09, silver, 0, y, 0.02);
   for (let i = -3; i <= 3; i++) {
-    const ray = box(g, 0.012, 0.75, 0.01, silver, door, FLOOR + 1.6, 0.055);
+    const ray = box(door, 0.012, 0.75, 0.01, silver, 0, 0.4, 0.03);
     ray.geometry.translate(0, 0.375, 0);
     ray.rotation.z = i * 0.2;
   }
-  rod(g, 0.035, 0.035, 0.25, silver, door - 0.4, FLOOR + 1.05, 0.1);
+  rod(door, 0.035, 0.035, 0.25, silver, -0.4, -0.15, 0.075);
+  picture(door, 0.6, 0.15, art.plate('FINE ART'), 0, 0.18, 0.04);
 
   // Bookshelf
   const shelf = -2;
-  box(g, 1.7, 2.3, 0.04, black, shelf, FLOOR + 1.15, 0.02);
-  for (const x of [-0.85, 0.85]) box(g, 0.07, 2.3, 0.4, lacquer, shelf + x, FLOOR + 1.15, 0.2);
+  const skills = hotspot(scene, 'skills', g, 1.7, 2.3, 0.04, shelf, FLOOR + 1.15, 0.02, black);
+  const inShelf = (w: number, h: number, d: number, m: MeshStandardMaterial, x: number, y: number, z: number) =>
+    box(skills, w, h, d, m, x - shelf, y - (FLOOR + 1.15), z - 0.02);
+  for (const x of [-0.85, 0.85]) inShelf(0.07, 2.3, 0.4, lacquer, shelf + x, FLOOR + 1.15, 0.2);
   const spines = [0x1a2a6c, 0x45204f, 0x0f5c6e, 0x8c94a8, 0x23233a].map((color) => standard({ color, roughness: 0.6 }));
   for (let level = 0; level < 5; level++) {
     const y = FLOOR + 0.1 + level * 0.54;
-    box(g, 1.7, 0.04, 0.4, lacquer, shelf, y, 0.2);
-    box(g, 1.7, 0.012, 0.012, silver, shelf, y, 0.406);
+    inShelf(1.7, 0.04, 0.4, lacquer, shelf, y, 0.2);
+    inShelf(1.7, 0.012, 0.012, silver, shelf, y, 0.406);
     if (level === 4) break;
     for (let i = 0, x = -0.78; x < 0.72; i++) {
       const w = 0.045 + ((i * 7 + level) % 4) * 0.012;
       const h = 0.28 + ((i * 5 + level * 3) % 5) * 0.035;
-      if ((i + level * 2) % 11 !== 9) box(g, w, h, 0.24, spines[(i * 3 + level) % 5], shelf + x + w / 2, y + 0.02 + h / 2, 0.2);
+      if ((i + level * 2) % 11 !== 9) inShelf(w, h, 0.24, spines[(i * 3 + level) % 5], shelf + x + w / 2, y + 0.02 + h / 2, 0.2);
       x += w + 0.008;
     }
   }
+
+  picture(skills, 0.8, 0.14, art.plate('SKILLS'), 0, 1.25, 0.4);
 
   // Display case holding the résumé
   const stand = hotspot(scene, 'resume', g, 0.9, 0.08, 0.6, 0, FLOOR + 0.92, 0.45);
@@ -264,22 +311,32 @@ function westWall(scene: Scene) {
 }
 
 function ceilingAndFloor(scene: Scene) {
-  const disc = mesh(scene, new CircleGeometry(1.5, 64), standard({ map: art.texture(1024, 1024, art.medallion), roughness: 0.5, metalness: 0.4 }), 0, FLOOR + 0.008);
+  const inlay = art.texture(1024, 1024, art.medallion);
+  const disc = mesh(scene, new CircleGeometry(1.5, 64), standard({ map: inlay, emissiveMap: inlay, emissive: 0x555555, roughness: 0.5, metalness: 0.4 }), 0, FLOOR + 0.008);
   disc.rotation.x = -Math.PI / 2;
+  disc.name = 'testimonials';
+  disc.userData.discAt = FLOOR + 0.004;
 
   const lit = standard({ color: 0x55668c, emissive: 0x5a72b0, roughness: 0.8 });
-  rod(scene, 0.03, 0.03, 0.3, silver, 0, CEILING - 0.15);
+  const parts: Mesh[] = [rod(scene, 0.03, 0.03, 0.3, silver, 0, CEILING - 0.15)];
   [[0.8, 0.3], [0.55, 0.4], [0.3, 0.5]].forEach(([radius, drop]) => {
     const ring = mesh(scene, new TorusGeometry(radius, 0.025, 8, 48), silver, 0, CEILING - drop);
     ring.rotation.x = Math.PI / 2;
+    parts.push(ring);
     const count = Math.round(radius * 36);
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
       const prism = box(scene, 0.035, 0.18, 0.012, lit, Math.cos(a) * radius, CEILING - drop - 0.09, Math.sin(a) * radius);
       prism.rotation.y = -a + Math.PI / 2;
+      parts.push(prism);
     }
   });
-  mesh(scene, new SphereGeometry(0.09, 24, 16), lit, 0, CEILING - 0.62);
+  const hub = mesh(scene, new SphereGeometry(0.09, 24, 16), lit.clone(), 0, CEILING - 0.62);
+  hub.name = 'trusted';
+  hub.userData.discAt = CEILING - 0.03;
+  hub.userData.glow = lit.emissive.getHex();
+  hub.updateMatrixWorld();
+  for (const part of parts) hub.attach(part);
   for (let i = 0; i < 16; i++) {
     const long = i % 2 === 0;
     const ray = box(scene, 0.035, 0.012, long ? 1.1 : 0.7, silver, 0, CEILING - 0.01);

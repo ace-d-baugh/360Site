@@ -1,64 +1,272 @@
 [
   {
-    "id": "project-01",
-    "label": "Project 01",
-    "url": "#"
-  },
-  {
-    "id": "project-02",
-    "label": "Project 02",
-    "url": "#"
-  },
-  {
-    "id": "project-03",
-    "label": "Project 03",
-    "url": "#"
-  },
-  {
-    "id": "project-04",
-    "label": "Project 04",
-    "url": "#"
-  },
-  {
-    "id": "project-05",
-    "label": "Project 05",
-    "url": "#"
-  },
-  {
-    "id": "project-06",
-    "label": "Project 06",
-    "url": "#"
-  },
-  {
-    "id": "project-07",
-    "label": "Project 07",
-    "url": "#"
-  },
-  {
-    "id": "project-08",
-    "label": "Project 08",
-    "url": "#"
-  },
-  {
-    "id": "project-09",
-    "label": "Project 09",
-    "url": "#"
-  },
-  {
     "id": "about",
     "label": "About Me",
-    "panel": "About me: placeholder text."
+    "sections": [
+      {
+        "heading": "Introduction",
+        "text": "As a full-stack web developer with a Bachelor's degree in Web Development and certifications in Mobile Application Development and Digital Marketing, I specialize in creating dynamic web and mobile applications. My experience includes working on a high-profile project for the Walt Disney Company. I am passionate about leveraging technology to create impactful applications and committed to continuous learning and innovation.\n\nMy ability to navigate both code and communication allows me to serve as a bridge between technical teams and client goals — delivering solutions that are technically sound, user-focused, and visually compelling."
+      },
+      {
+        "heading": "Professional Journey",
+        "items": [
+          "08/2023: Bachelor's of Science in Web Development, Bellevue University",
+          "12/2020: Mobile Application Development Certificate, Wilmington University",
+          "09/2020: Digital Marketing Certificate, Wilmington University"
+        ]
+      },
+      {
+        "heading": "Walt Disney Company: Internal Tools",
+        "text": "Contributed to a suite of internal applications used by Walt Disney Company cast members. Focused on Angular development, secure API integration, and UI performance — streamlining operations in a high-stakes, brand-critical environment."
+      },
+      {
+        "heading": "Mobile App Prototypes",
+        "text": "Designed and developed mobile-friendly web application prototypes enabling clients to visualize cross-platform functionality early, facilitating stakeholder buy-in and faster iterations."
+      },
+      {
+        "heading": "Values & Mission",
+        "text": "Technology should be intuitive, purposeful, and accessible. I aim to create experiences that not only function well but empower users to accomplish their goals more efficiently.\n\nI hold true to principles of integrity, lifelong learning, and service — values that inform both my personal and professional life. Whether writing code, mentoring others, or learning a new tool, I'm driven by a desire to contribute meaningfully to teams and communities.",
+        "items": [
+          "Integrity: Honest, transparent communication in every collaboration.",
+          "Mastery: Continuous learning and pursuit of excellence in craft.",
+          "Service: Building solutions that genuinely improve people's lives."
+        ]
+      },
+      {
+        "heading": "Hobbies",
+        "text": "Beyond the world of code, creativity and curiosity fuel my problem-solving mindset and eye for design.",
+        "items": [
+          "Photography: Capturing light, composition, and the perfect decisive moment.",
+          "Origami: Folding precision and geometry into elegant paper structures.",
+          "3D Printing: Designing and fabricating functional objects layer by layer.",
+          "Travel: Exploring cultures and broadening perspective across the world."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cert-degree",
+    "label": "B.S. Web Development",
+    "sections": [
+      {
+        "heading": "Bellevue University, 08/2023",
+        "text": "Focused on full-stack development with an emphasis on Angular. Built a solid foundation in front-end and back-end technologies, enabling me to create scalable, user-centered applications.",
+        "items": [
+          "Summa Cum Laude",
+          "Dean's List",
+          "GPA 4.0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cert-mobile",
+    "label": "Mobile App Development Certificate",
+    "sections": [
+      {
+        "heading": "Wilmington University, 12/2020",
+        "text": "Deepened expertise in cross-platform mobile development, responsive design, and progressive web application architecture.",
+        "items": [
+          "Dean's List",
+          "GPA 4.0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cert-marketing",
+    "label": "Digital Marketing Certificate",
+    "sections": [
+      {
+        "heading": "Wilmington University, 09/2020",
+        "text": "Gained expertise in SEO, digital analytics, landing page optimization, and A/B testing — enabling comprehensive solutions that drive both engagement and business growth.",
+        "items": [
+          "Dean's List",
+          "GPA 4.0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "awards",
+    "label": "Awards",
+    "sections": [
+      {
+        "heading": "Dean's List Honoree",
+        "text": "Awarded for academic excellence across multiple programs — earning Summa Cum Laude distinction and a 4.0 GPA, reflecting consistent commitment to mastery."
+      },
+      {
+        "heading": "Peer & Client Recognition",
+        "text": "Consistently recognized by colleagues, supervisors, and clients for professionalism, clear communication, and dedication to delivering beyond expectations."
+      }
+    ]
+  },
+  {
+    "id": "skills",
+    "label": "Skills",
+    "sections": [
+      {
+        "heading": "Front-End",
+        "items": [
+          "Angular & React",
+          "TypeScript & JavaScript (ES6+)",
+          "HTML5 & CSS3",
+          "Component-Based Architecture",
+          "Responsive & Accessible Design"
+        ]
+      },
+      {
+        "heading": "Back-End",
+        "items": [
+          "Node.js & Express",
+          "RESTful API Design",
+          "SOAP & API Integration",
+          "Web Security & Auth",
+          "Server Management"
+        ]
+      },
+      {
+        "heading": "Databases",
+        "items": [
+          "MongoDB & Firebase",
+          "SQL Server",
+          "NoSQL Strategies",
+          "Database Management",
+          "MERN / MEAN Stack"
+        ]
+      },
+      {
+        "heading": "Mobile",
+        "items": [
+          "Hybrid Frameworks",
+          "Progressive Web Apps",
+          "Cross-Platform Design",
+          "Responsive Layouts",
+          "Mobile Prototyping"
+        ]
+      },
+      {
+        "heading": "Dev Tools",
+        "items": [
+          "Git & GitHub",
+          "Agile / Scrum / Jira",
+          "Unit Testing & TDD",
+          "Browser DevTools",
+          "Figma & Postman"
+        ]
+      },
+      {
+        "heading": "Marketing",
+        "items": [
+          "SEO Optimization",
+          "Analytics Integration",
+          "A/B Testing",
+          "Landing Page Optimization",
+          "Digital Strategy"
+        ]
+      }
+    ]
   },
   {
     "id": "resume",
     "label": "Resume",
-    "panel": "Resume: placeholder text."
+    "links": [
+      {
+        "text": "Open my resume (PDF)",
+        "href": "https://digitalelegance.com/ace-d-baugh-resume.pdf"
+      }
+    ]
+  },
+  {
+    "id": "testimonials",
+    "label": "Testimonials",
+    "sections": [
+      {
+        "heading": "Ki Lee",
+        "text": "“Ace was great, taking care of our needs. His vast knowledge and experience made our experience truly special.”"
+      },
+      {
+        "heading": "Heather Kromer",
+        "text": "“Ace was amazing!  He had such a wonderful personality and was a great fit for our group.”"
+      },
+      {
+        "heading": "Cristian Ossa",
+        "text": "“Ace was just fantastic. We will ALWAYS request him moving forward. Just fantastic.”"
+      },
+      {
+        "heading": "Katie Clayton",
+        "text": "“Good communication, efficient use of time. Very kind and knowledgeable.”"
+      },
+      {
+        "heading": "Michael Koenke",
+        "text": "“I would recommend Ace to anyone!”"
+      },
+      {
+        "heading": "Katarina Bleier",
+        "text": "“Clearly goes above and beyond in his work and does his best. Thank you for all that you do!!”"
+      }
+    ]
+  },
+  {
+    "id": "trusted",
+    "label": "Trusted By",
+    "images": [
+      {
+        "src": "images/logos/disney.png",
+        "alt": "The Walt Disney Company"
+      },
+      {
+        "src": "images/logos/carmike.png",
+        "alt": "Carmike Cinemas"
+      },
+      {
+        "src": "images/logos/rfinity.png",
+        "alt": "RFinity"
+      },
+      {
+        "src": "images/logos/schwans.png",
+        "alt": "Schwan Food Co"
+      },
+      {
+        "src": "images/logos/blockbuster.png",
+        "alt": "Blockbuster"
+      },
+      {
+        "src": "images/logos/misys.png",
+        "alt": "Misys"
+      },
+      {
+        "src": "images/logos/magnus.png",
+        "alt": "First Magnus"
+      },
+      {
+        "src": "images/logos/sears.png",
+        "alt": "Sears"
+      },
+      {
+        "src": "images/logos/kbtoys.png",
+        "alt": "KB Toys"
+      }
+    ]
+  },
+  {
+    "id": "fineart",
+    "label": "Fine Art",
+    "sections": [
+      {
+        "text": "Photography portfolio coming soon."
+      }
+    ]
   },
   {
     "id": "contact",
     "label": "Contact",
-    "panel": "Kissimmee, FL",
     "form": true,
+    "sections": [
+      {
+        "text": "Kissimmee, FL"
+      }
+    ],
     "links": [
       {
         "text": "ace@digitalelegance.com",
@@ -75,6 +283,22 @@
       {
         "text": "Facebook",
         "href": "https://www.facebook.com/share/1f7kjQxP4g/"
+      },
+      {
+        "text": "GitHub",
+        "href": "https://github.com/ace-d-baugh"
+      },
+      {
+        "text": "LinkedIn",
+        "href": "https://www.linkedin.com/in/ace-d-baugh/"
+      },
+      {
+        "text": "X: @acieffe",
+        "href": "https://x.com/acieffe"
+      },
+      {
+        "text": "Blog on Medium",
+        "href": "https://medium.com/@ace.d.baugh"
       }
     ]
   }

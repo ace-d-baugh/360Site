@@ -1,0 +1,218 @@
+[
+  {
+    "title": "MyShiftX",
+    "type": "Full-Stack",
+    "description": "A private, invite-only platform for trading, giving away, and claiming shifts with photo schedule import and a Pro subscription tier.",
+    "live": "https://MyShiftX.com/",
+    "code": "https://github.com/ace-d-baugh/MyShiftX",
+    "image": "",
+    "featured": 1
+  },
+  {
+    "title": "YelpCamp",
+    "type": "Full-Stack",
+    "description": "A MERN-stack application for discovering, saving, and reviewing campsites with a user-friendly interface.",
+    "live": "https://acieffe-yelp-camp.onrender.com/",
+    "code": "https://github.com/acieffe/Udemy-YelpCamp",
+    "image": "images/projects/yelp-01.png",
+    "featured": 2
+  },
+  {
+    "title": "Bob's Computer Repair",
+    "type": "Full-Stack",
+    "description": "A MEAN-stack e-commerce platform for a computer repair shop with secure payment processing.",
+    "live": "https://gryffindor-bcrs.onrender.com/#/",
+    "code": "https://github.com/ace-d-baugh/gryffindor-bcrs",
+    "image": "images/projects/bcrs-01.png",
+    "featured": 3
+  },
+  {
+    "title": "Contact Pro",
+    "type": "Full-Stack",
+    "description": "A .NET-based web application for managing contacts with create, edit, and delete functionalities.",
+    "live": "",
+    "code": "https://github.com/ace-d-baugh/ContactPro",
+    "image": "",
+    "featured": 0
+  },
+  {
+    "title": "NodeBucket",
+    "type": "Full-Stack",
+    "description": "A MEAN-stack to-do application for managing class assignments with AI-generated visuals.",
+    "live": "https://baugh-nodebucket.onrender.com/",
+    "code": "https://github.com/ace-d-baugh/nodebucket",
+    "image": "images/projects/node-01.png",
+    "featured": 4
+  },
+  {
+    "title": "Teams Tracker",
+    "type": "Front-End",
+    "description": "An Angular-based frontend app for managing Microsoft Teams members with drag-and-drop functionality.",
+    "live": "https://ace-d-baugh.github.io/teams-stand-up-tracker/",
+    "code": "https://github.com/ace-d-baugh/teams-stand-up-tracker",
+    "image": "images/projects/team-01.png",
+    "featured": 8
+  },
+  {
+    "title": "CSS Animations",
+    "type": "Front-End",
+    "description": "A collection of engaging CSS and JavaScript animations showcasing creative visual effects.",
+    "live": "https://ace-d-baugh.github.io/Animations/",
+    "code": "https://github.com/ace-d-baugh/Animations",
+    "image": "images/projects/animate-02.png",
+    "featured": 0
+  },
+  {
+    "title": "Digital Elegance",
+    "type": "Front-End",
+    "description": "A React-based portfolio website showcasing professional skills and photographic artwork.",
+    "live": "https://digitalelegance.com",
+    "code": "https://github.com/ace-d-baugh/DigitalElegance",
+    "image": "",
+    "featured": 0
+  },
+  {
+    "title": "Lizvitation",
+    "type": "Front-End",
+    "description": "A personalized Harry Potter-themed wedding invitation with dynamic URL-based customization.",
+    "live": "https://digitalelegance.com/lizvitation/?n=Demo%20User&g=m",
+    "code": "https://github.com/ace-d-baugh/lizvitation",
+    "image": "images/projects/liz-01.png",
+    "featured": 5
+  },
+  {
+    "title": "Loan App",
+    "type": "Front-End",
+    "description": "A TypeScript Angular application for calculating loan payments with a sleek, user-friendly design.",
+    "live": "https://ace-d-baugh.github.io/loan-app",
+    "code": "https://github.com/ace-d-baugh/loan-app",
+    "image": "images/projects/loan-01.png",
+    "featured": 0
+  },
+  {
+    "title": "In-n-Out Books",
+    "type": "Front-End",
+    "description": "An Angular-based application for exploring book and author data via a public API.",
+    "live": "https://ace-d-baugh.github.io/in-n-out-books/",
+    "code": "https://github.com/ace-d-baugh/in-n-out-books",
+    "image": "images/projects/book-01.png",
+    "featured": 0
+  },
+  {
+    "title": "Pets-R-Us",
+    "type": "Front-End",
+    "description": "An Angular-based pet adoption platform with a responsive, user-friendly interface.",
+    "live": "https://ace-d-baugh-pets-r-us.onrender.com/",
+    "code": "https://github.com/ace-d-baugh/pets-r-us",
+    "image": "images/projects/pets-01.png",
+    "featured": 0
+  },
+  {
+    "title": "GPA Calculator App",
+    "type": "Front-End",
+    "description": "An Angular-based tool for students to calculate their GPA with ease.",
+    "live": "https://ace-d-baugh.github.io/gpa-calculator-app/",
+    "code": "https://github.com/ace-d-baugh/gpa-calculator-app",
+    "image": "images/projects/gpa-01.png",
+    "featured": 0
+  },
+  {
+    "title": "Composer App",
+    "type": "Front-End",
+    "description": "An Angular-based application for exploring composer biographies and works.",
+    "live": "https://ace-d-baugh.github.io/enterprise-composer-app/",
+    "code": "https://github.com/ace-d-baugh/enterprise-composer-app",
+    "image": "images/projects/composer-01.png",
+    "featured": 0
+  },
+  {
+    "title": "Mark's Bio Site",
+    "type": "Front-End",
+    "description": "A responsive biography website showcasing a client’s professional achievements.",
+    "live": "https://ace-d-baugh.github.io/biosite/",
+    "code": "https://github.com/ace-d-baugh/biosite/",
+    "image": "images/projects/mark-01.png",
+    "featured": 0
+  },
+  {
+    "title": "Flight of Passage Grouper App",
+    "type": "Mobile Front-End",
+    "description": "A mobile-optimized JavaScript app for managing Disney’s Flight of Passage seating.",
+    "live": "https://ace-d-baugh.github.io/grouper/",
+    "code": "https://github.com/ace-d-baugh/grouper",
+    "image": "images/projects/fop-01.png",
+    "featured": 6
+  },
+  {
+    "title": "Penalty Kick Game",
+    "type": "Mobile Front-End",
+    "description": "A mobile-friendly JavaScript game simulating a soccer penalty kick experience.",
+    "live": "https://ace-d-baugh.github.io/PenaltyKickGame/",
+    "code": "https://github.com/ace-d-baugh/PenaltyKickGame/",
+    "image": "images/projects/kick-01.png",
+    "featured": 0
+  },
+  {
+    "title": "Dice Game",
+    "type": "Mobile Front-End",
+    "description": "A mobile-optimized JavaScript dice game with engaging gameplay mechanics.",
+    "live": "https://acieffe.github.io/dice-game/",
+    "code": "https://github.com/acieffe/dice-game/",
+    "image": "images/projects/dice-01.png",
+    "featured": 0
+  },
+  {
+    "title": "Grouper Training App",
+    "type": "Mobile Front-End",
+    "description": "A mobile app for training employees by giving them a set of random number to simulate groups of patrons.",
+    "live": "https://acieffe.github.io/Mobile-Training/",
+    "code": "https://github.com/acieffe/Mobile-Training/",
+    "image": "images/projects/group-01.png",
+    "featured": 0
+  },
+  {
+    "title": "Wedding Countdown App",
+    "type": "Mobile Front-End",
+    "description": "A mobile-friendly countdown app for keeping track of wedding dates and budget by showing days left and how much per day needed to save for the big day.",
+    "live": "https://acieffe.github.io/Mobile-Countdown/",
+    "code": "https://github.com/acieffe/Mobile-Countdown",
+    "image": "images/projects/wed-count-01.png",
+    "featured": 0
+  },
+  {
+    "title": "Sound Spinner",
+    "type": "Mobile Front-End",
+    "description": "A mobile-optimized web version of a Fisher-Price sound spinner with modern visuals.",
+    "live": "https://ace-d-baugh.github.io/SoundSpinner/",
+    "code": "https://github.com/ace-d-baugh/SoundSpinner",
+    "image": "images/projects/sound-01.png",
+    "featured": 9
+  },
+  {
+    "title": "BB's Toys",
+    "type": "Mobile Front-End",
+    "description": "A mobile countdown app to teach young children to count backwards playfully.",
+    "live": "https://ace-d-baugh.github.io/bbstoys/",
+    "code": "https://github.com/ace-d-baugh/bbstoys",
+    "image": "images/projects/bb-01.png",
+    "featured": 0
+  },
+  {
+    "title": "Pokemon Hatch",
+    "type": "Mobile Front-End",
+    "description": "A mobile app simulating Pokemon egg hatching using API-driven data and animations.",
+    "live": "https://ace-d-baugh.github.io/pokemon-hatch/",
+    "code": "https://github.com/ace-d-baugh/pokemon-hatch",
+    "image": "images/projects/hatch-01.png",
+    "featured": 0
+  },
+  {
+    "title": "Drag n Drop Selector",
+    "type": "Full-Stack",
+    "description": "A dynamic Angular-based tool enabling users to select and save schedule preferences through an intuitive drag-and-drop interface.",
+    "live": "https://ace-d-baugh.github.io/TA-Projects/",
+    "code": "https://github.com/ace-d-baugh/TA-Projects",
+    "image": "images/projects/ta-01.png",
+    "featured": 7
+  }
+]
