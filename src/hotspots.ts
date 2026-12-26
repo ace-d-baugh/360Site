@@ -150,6 +150,11 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
     const a = document.createElement('a');
     a.textContent = text;
     a.href = href;
+    // Web links open in a new tab, so the room stays where it was.
+    if (href.startsWith('https:')) {
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
     return a;
   }
 

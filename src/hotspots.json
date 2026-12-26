@@ -57,7 +57,7 @@
   {
     "id": "contact",
     "label": "Contact",
-    "panel": "Kissimmee, FL\nSocial: @digital_elegance",
+    "panel": "Kissimmee, FL",
     "form": true,
     "links": [
       {
@@ -67,6 +67,14 @@
       {
         "text": "208-557-9223",
         "href": "tel:+12085579223"
+      },
+      {
+        "text": "Instagram: @digitalelegance",
+        "href": "https://www.instagram.com/digitalelegance/"
+      },
+      {
+        "text": "Facebook",
+        "href": "https://www.facebook.com/share/1f7kjQxP4g/"
       }
     ]
   }
