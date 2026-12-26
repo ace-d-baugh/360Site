@@ -12,6 +12,7 @@ export interface Hotspot {
   url?: string;
   panel?: string;
   form?: boolean;
+  links?: { text: string; href: string }[];
 }
 
 const VIEW_KEY = 'view';
@@ -145,6 +146,13 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
   });
   canvas.addEventListener('pointerdown', () => (details.open = false));
 
+  function anchor({ text, href }: { text: string; href: string }) {
+    const a = document.createElement('a');
+    a.textContent = text;
+    a.href = href;
+    return a;
+  }
+
   function open(spot: Hotspot) {
     details.open = false;
     if (spot.url && spot.url !== '#') {
@@ -154,6 +162,7 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
     }
     dialog.querySelector('h2')!.textContent = spot.label;
     dialog.querySelector('p')!.textContent = spot.panel ?? 'Placeholder project. No link yet.';
+    dialog.querySelector('#panel-links')!.replaceChildren(...(spot.links ?? []).map(anchor));
     contact.hidden = !spot.form;
     mouse = null;
     select(null);

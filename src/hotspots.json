@@ -57,7 +57,17 @@
   {
     "id": "contact",
     "label": "Contact",
-    "panel": "Email: hello@example.com\nPhone: (000) 000-0000\nLocation: City, State",
-    "form": true
+    "panel": "Kissimmee, FL\nSocial: @digital_elegance",
+    "form": true,
+    "links": [
+      {
+        "text": "ace@digitalelegance.com",
+        "href": "mailto:ace@digitalelegance.com"
+      },
+      {
+        "text": "208-557-9223",
+        "href": "tel:+12085579223"
+      }
+    ]
   }
 ]

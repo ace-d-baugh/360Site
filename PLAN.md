@@ -70,7 +70,7 @@ Resume and About open as in-room overlay panels with placeholder text.
 | 9 | Project 09 |
 
 ## Contact
-The phone opens a panel with contact details and a form. The form posts JSON to `VITE_CONTACT_ENDPOINT` (not set up yet).
+The phone opens a panel with contact details and a form. The form posts JSON to `VITE_CONTACT_ENDPOINT`. Owner will connect it later, possibly reusing what runs at digitalelegance.com/finecode.
 
 ## Inactive for now
 Ceiling and floor are decorative, with no highlight or link.

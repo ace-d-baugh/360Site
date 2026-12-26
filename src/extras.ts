@@ -41,7 +41,12 @@ export function showFallback() {
       link.href = spot.url;
       link.textContent = spot.label;
       heading.replaceChildren(link);
-    } else add('p', spot.panel ?? 'Placeholder project. No link yet.');
+    } else add('p', spot.panel ?? 'Placeholder project. No link yet.').style.whiteSpace = 'pre-line';
+    for (const { text, href } of spot.links ?? []) {
+      const link = add('p', '').appendChild(document.createElement('a'));
+      link.href = href;
+      link.textContent = text;
+    }
   }
   main.hidden = false;
   for (const id of ['#scene', '#menu', '#loading']) document.querySelector<HTMLElement>(id)!.hidden = true;
