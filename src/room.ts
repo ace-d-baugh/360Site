@@ -1,7 +1,7 @@
 import {
-  AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry,
+  AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry,
   Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, MeshStandardMaterialParameters,
-  Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, Shape, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, WebGLRenderer,
+  Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, WebGLRenderer,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -232,30 +232,12 @@ function diplomas(scene: Scene, g: Group) {
   }
 }
 
-/** A star trophy on the mantle. */
+/** The trophy on the mantle, modelled in Blender (tools/artifacts.py). */
 function trophy(scene: Scene, g: Group) {
-  const top = FLOOR + 1.36;
-  const base = hotspot(scene, 'awards', g, 0.24, 0.05, 0.14, 0.85, top + 0.025, 0.25);
+  const base = standIn(scene, 'awards', g, 0.37, 0.64, 0.21, 0.85, FLOOR + 1.36 + 0.32, 0.25);
   base.userData.onSurface = true;
-  box(base, 0.16, 0.04, 0.1, black, 0, 0.045);
-  box(base, 0.05, 0.06, 0.05, silver, 0, 0.09);
-  const outline = new Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = Math.PI / 2 + (i * Math.PI) / 5;
-    const r = i % 2 ? 0.07 : 0.17;
-    if (i) outline.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    else outline.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  const star = new ExtrudeGeometry(outline, { depth: 0.03, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2 });
-  star.translate(0, 0, -0.015);
-  mesh(base, star, silver, 0, 0.26);
-  // Neon core and sunburst behind it
-  mesh(base, new SphereGeometry(0.025, 16, 12), cyan, 0, 0.26, 0.03);
-  for (let i = 0; i < 5; i++) {
-    const ray = box(base, 0.008, 0.19, 0.008, cyan, 0, 0.26, -0.03);
-    ray.geometry.translate(0, 0.095, 0);
-    ray.rotation.z = Math.PI + (i * Math.PI * 2) / 5;
-  }
+  model(base, 'trophy', -0.32, 0);
+  picture(base, 0.2, 0.05, art.plate('AWARDS'), 0, 0.074 - 0.32, 0.087);
 }
 
 function fireplace(scene: Scene) {
@@ -285,29 +267,17 @@ function fireplace(scene: Scene) {
   ornament(frame, 0.95, 1.2);
 }
 
+/** The candlestick telephone (tools/artifacts.py), its dial turned towards whoever sits at the desk. */
 function phone(scene: Scene, desk: Group, x: number, y: number, z: number) {
-  const g = rod(desk, 0.07, 0.1, 0.05, black.clone(), x, y + 0.025, z);
-  g.name = 'contact';
-  g.userData.onSurface = true;
-  desk.updateMatrixWorld(true);
-  // Parts are placed from the foot of the phone.
-  const parts = new Group();
-  parts.position.y = -0.025;
-  g.add(parts);
-  // Unseen, larger target: the phone is small on a touch screen.
-  const target = box(parts, 0.32, 0.46, 0.26, black.clone(), -0.01, 0.22);
-  (target.material as MeshStandardMaterial).visible = false;
-  rod(parts, 0.022, 0.028, 0.26, black, 0, 0.18);
-  rod(parts, 0.032, 0.032, 0.02, silver, 0, 0.3);
-  const mouth = rod(parts, 0.055, 0.02, 0.08, black, 0, 0.33, -0.04);
-  mouth.rotation.x = -Math.PI / 2;
-  mesh(parts, new TorusGeometry(0.055, 0.007, 8, 24), silver, 0, 0.33, -0.082);
-  box(parts, 0.09, 0.012, 0.012, silver, -0.05, 0.24);
-  rod(parts, 0.022, 0.022, 0.13, black, -0.1, 0.19);
-  rod(parts, 0.022, 0.045, 0.04, black, -0.1, 0.11);
-  const dial = mesh(parts, new TorusGeometry(0.035, 0.01, 8, 24), silver, 0, 0.055, -0.078);
-  dial.rotation.x = -Math.PI / 2;
-  scene.attach(g);
+  // The unseen target is wider than the phone, which is small on a touch screen.
+  const target = standIn(scene, 'contact', desk, 0.3, 0.52, 0.24, x, y + 0.26, z);
+  target.userData.onSurface = true;
+  const turned = new Group();
+  turned.position.y = -0.26;
+  turned.rotation.y = 2.3;
+  desk.updateMatrixWorld();
+  target.add(turned);
+  model(turned, 'phone', 0, 0);
 }
 
 /** A wireless keyboard and mouse, with a hologram of the code in place of a monitor. */
@@ -319,9 +289,9 @@ function workstation(desk: Group, top: number) {
   keys.rotation.set(-Math.PI / 2, 0, Math.PI);
   keys.position.set(-0.05, surface + 0.019, 1.22);
   desk.add(keys);
-  const mouse = mesh(desk, new SphereGeometry(0.038, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), shell, 0.3, surface, 1.23);
+  const mouse = mesh(desk, new SphereGeometry(0.038, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), shell, -0.4, surface, 1.23);
   mouse.scale.set(0.85, 0.75, 1.4);
-  box(desk, 0.004, 0.004, 0.03, new MeshBasicMaterial({ color: art.CYAN }), 0.3, surface + 0.028, 1.2);
+  box(desk, 0.004, 0.004, 0.03, new MeshBasicMaterial({ color: art.CYAN }), -0.4, surface + 0.028, 1.2);
 
   // Emitter bar and the beam that rises from it
   box(desk, 0.4, 0.016, 0.035, shell, 0, surface + 0.008, 1.42);
@@ -337,6 +307,8 @@ function workstation(desk: Group, top: number) {
   backing.renderOrder = -1;
   const fanOut = new Mesh(new PlaneGeometry(0.92, 0.08), projection(art.texture(64, 64, art.beam), 0.5));
   fanOut.position.set(0, surface + 0.06, 1.42);
+  // Seen from behind, since it faces whoever sits at the desk.
+  screen.scale.x = -1;
   desk.add(screen, fanOut);
   animations.push((time) => {
     screen.position.y = surface + 0.37 + Math.sin(time * 0.9) * 0.008;
@@ -364,7 +336,7 @@ function study(scene: Scene) {
   // Desk facing the middle of the room, local z being the distance from the south wall
   const top = FLOOR + 0.78;
   model(g, 'desk', FLOOR, 1.4);
-  phone(scene, g, -0.72, top + 0.03, 1.42);
+  phone(scene, g, -0.68, top + 0.03, 1.38);
   // Lamp
   rod(g, 0.09, 0.11, 0.03, silver, 0.72, top + 0.045, 1.34);
   rod(g, 0.012, 0.012, 0.32, silver, 0.72, top + 0.2, 1.34);
@@ -398,6 +370,7 @@ function model(parent: Object3D, name: string, y: number, z: number) {
     wood: standard({ color: 0x2e1710, roughness: 0.4, metalness: 0.15 }),
     leather: standard({ color: 0x1c2b5c, roughness: 0.48, metalness: 0.15 }),
     neon: new MeshBasicMaterial({ color: art.CYAN }),
+    crystal: standard({ color: 0x0c2a9a, metalness: 0.55, roughness: 0.14, transparent: true, opacity: 0.88, flatShading: true }),
     glass: standard({ color: 0x9fdcff, transparent: true, opacity: 0.13, roughness: 0.3, metalness: 0.4, depthWrite: false }),
     book0: spine(0x24398c),
     book1: spine(0x6a2a72),
