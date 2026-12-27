@@ -3,10 +3,12 @@ import {
   Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, MeshStandardMaterialParameters,
   Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, Shape, SphereGeometry, SRGBColorSpace, TextureLoader, TorusGeometry, WebGLRenderer,
 } from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as art from './textures';
 import { asset, featured } from './content';
 import { flame, rain } from './effects';
+import { shadow } from './soft';
 
 // Metres. The camera is at the origin, at eye height.
 export const ROOM = { width: 8, height: 3.6, depth: 8, eye: 1.6 };
@@ -70,10 +72,45 @@ function hotspot(scene: Scene, id: string, on: Group, w: number, h: number, d: n
   return body;
 }
 
+/** A second render of the room is too costly for most phones. */
+const mirrorFloor = () => matchMedia('(pointer: fine)').matches;
+
+// A mirror just under a slightly see-through floor gives a polished sheen.
+function reflect(scene: Scene, floor: MeshStandardMaterial) {
+  const mirror = new Reflector(new PlaneGeometry(ROOM.width, ROOM.depth), { textureWidth: 1024, textureHeight: 1024, color: 0x8890a8 });
+  mirror.rotation.x = -Math.PI / 2;
+  mirror.position.y = FLOOR - 0.003;
+  mirror.raycast = () => {};
+  scene.add(mirror);
+  floor.transparent = true;
+  floor.opacity = 0.84;
+}
+
+// Soft darkening where things meet the floor or wall, which anchors them.
+function shadows(scene: Scene) {
+  for (const [w, d, x, z] of [
+    [2.1, 1, 0, 2.6], [0.7, 0.6, 0, 3.25], [0.5, 1.8, -3.8, 2], [0.8, 0.95, -3.55, 0], [0.9, 2.5, 3.6, 0],
+    [0.45, 0.45, 3.78, 3.78], [0.45, 0.45, -3.78, 3.78], [0.45, 0.45, 3.78, -3.78], [0.45, 0.45, -3.78, -3.78],
+  ]) {
+    const s = shadow(w, d, 0.25);
+    s.rotation.x = -Math.PI / 2;
+    s.position.set(x, FLOOR + 0.012, z);
+    scene.add(s);
+  }
+}
+
+/** A drop shadow on the wall behind a hanging. */
+function hang(on: Group, w: number, h: number, x: number, y: number) {
+  const s = shadow(w, h, 0.12, 0.7);
+  s.position.set(x + 0.03, y - 0.06, 0.006);
+  on.add(s);
+}
+
 function shell(scene: Scene) {
   const side = () =>
     standard({ map: art.texture(256, 1024, art.wallPaper, 8, 1), side: BackSide, roughness: 0.7 });
   const floor = standard({ map: art.texture(256, 256, art.floorTiles, 8, 8), side: BackSide, roughness: 0.4, metalness: 0.3 });
+  if (mirrorFloor()) reflect(scene, floor);
   const ceiling = standard({ map: art.texture(512, 512, art.ceilingCoffer, 4, 4), side: BackSide });
   // Face order: +x, -x, ceiling, floor, +z, -z
   const room = new Mesh(new BoxGeometry(ROOM.width, ROOM.height, ROOM.depth), [side(), side(), ceiling, floor, side(), side()]);
@@ -110,6 +147,7 @@ function portfolio(scene: Scene) {
   for (let row = 0; row < 3; row++)
     for (let col = 0; col < 3; col++) {
       const n = row * 3 + col + 1;
+      hang(g, 1.24, 0.79, (col - 1) * 1.6, 1 - row);
       const frame = hotspot(scene, `project-0${n}`, g, 1.24, 0.79, 0.05, (col - 1) * 1.6, 1 - row);
       box(frame, 1.16, 0.71, 0.012, black, 0, 0, 0.028);
       const shot = picture(frame, 1.1, 0.65, art.projectArt(featured[n - 1].title), 0, 0, 0.04);
@@ -151,6 +189,7 @@ function diplomas(scene: Scene, g: Group) {
     ['cert-marketing', 'Certificate', 'Digital Marketing', 'Wilmington University · 2020', 0.62, 0.48, 2.64, -0.08],
   ] as const;
   for (const [id, title, field, school, w, h, x, y] of frames) {
+    hang(g, w, h, x, y);
     const frame = hotspot(scene, id, g, w, h, 0.04, x, y);
     box(frame, w - 0.05, h - 0.05, 0.01, black, 0, 0, 0.022);
     picture(frame, w - 0.11, h - 0.11, art.diploma(title, field, school), 0, 0, 0.032);
@@ -211,6 +250,7 @@ function fireplace(scene: Scene) {
   diplomas(scene, g);
   trophy(scene, g);
 
+  hang(g, 0.95, 1.2, 0, 0.65);
   const frame = hotspot(scene, 'about', g, 0.95, 1.2, 0.06, 0, 0.65);
   picture(frame, 0.82, 1.07, art.portrait, 0, 0, 0.035);
   for (const [w, y] of [[0.7, 0.64], [0.42, 0.69], [0.18, 0.74]]) box(frame, w, 0.05, 0.05, silver, 0, y, 0);
@@ -343,7 +383,7 @@ function ceilingAndFloor(scene: Scene) {
   disc.name = 'testimonials';
   disc.userData.discAt = FLOOR + 0.004;
 
-  const lit = standard({ color: 0x55668c, emissive: 0x5a72b0, roughness: 0.8 });
+  const lit = standard({ color: 0x55668c, emissive: 0x3f5288, roughness: 0.8 });
   const parts: Mesh[] = [rod(scene, 0.03, 0.03, 0.3, silver, 0, CEILING - 0.15)];
   [[0.8, 0.3], [0.55, 0.4], [0.3, 0.5]].forEach(([radius, drop]) => {
     const ring = mesh(scene, new TorusGeometry(radius, 0.025, 8, 48), silver, 0, CEILING - drop);
@@ -382,6 +422,7 @@ export function buildRoom(renderer: WebGLRenderer) {
   study(scene);
   westWall(scene);
   ceilingAndFloor(scene);
+  shadows(scene);
 
   const key = new DirectionalLight(0x8090ff, 0.35);
   key.position.set(1, 2, 1.5);

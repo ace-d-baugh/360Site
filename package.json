@@ -8,6 +8,8 @@
     "preview": "vite preview --host"
   },
   "dependencies": {
+    "@fontsource/josefin-sans": "^6.0.0",
+    "@fontsource/poiret-one": "^6.0.0",
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "three": "^0.188.0"

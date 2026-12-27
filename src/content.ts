@@ -14,6 +14,7 @@ export interface Section {
   text?: string;
   items?: string[];
   links?: Link[];
+  image?: string;
 }
 
 export interface Hotspot {
@@ -23,12 +24,15 @@ export interface Hotspot {
   links?: Link[];
   images?: { src: string; alt: string }[];
   form?: boolean;
+  cards?: boolean;
 }
 
 /** Path of a file in public/, wherever the site is served from. */
 export const asset = (path: string) => import.meta.env.BASE_URL + path;
 
 export const featured = projects.filter((p) => p.featured).sort((a, b) => a.featured - b.featured);
+
+const shipped = new Set(featured.map((p) => p.image).filter(Boolean));
 
 const links = (p: (typeof projects)[number]): Link[] => [
   ...(p.live ? [{ text: `Visit ${p.title}`, href: p.live }] : []),
@@ -39,12 +43,13 @@ export const hotspots: Hotspot[] = [
   ...featured.map((p) => ({
     id: `project-0${p.featured}`,
     label: p.title,
-    sections: [{ heading: p.type, text: p.description, links: links(p) }],
+    sections: [{ image: p.image, heading: p.type, text: p.description, links: links(p) }],
   })),
   {
     id: 'projects',
     label: 'All Projects',
-    sections: projects.map((p) => ({ heading: p.title, text: p.description, links: links(p) })),
+    cards: true,
+    sections: projects.map((p) => ({ image: p.image, heading: p.title, text: p.description, links: links(p) })),
   },
   ...(data as Hotspot[]),
 ];
@@ -80,14 +85,25 @@ function addLinks(parent: HTMLElement, list: Link[] = []) {
 }
 
 export function renderContent(parent: HTMLElement, spot: Hotspot) {
+  const holder = spot.cards ? add(parent, 'div') : parent;
+  if (spot.cards) holder.className = 'cards';
   for (const section of spot.sections ?? []) {
-    if (section.heading) add(parent, 'h3', section.heading);
-    if (section.text) add(parent, 'p', section.text);
+    const block = spot.cards ? add(holder, 'article') : holder;
+    // Only the screenshots that ship with the site: the featured ones.
+    if (section.image && shipped.has(section.image)) {
+      const img = add(block, 'img');
+      img.className = 'shot';
+      img.src = asset(section.image);
+      img.alt = '';
+      img.loading = 'lazy';
+    }
+    if (section.heading) add(block, 'h3', section.heading);
+    if (section.text) add(block, 'p', section.text);
     if (section.items) {
-      const list = add(parent, 'ul');
+      const list = add(block, 'ul');
       for (const item of section.items) add(list, 'li', item);
     }
-    addLinks(parent, section.links);
+    addLinks(block, section.links);
   }
   if (spot.images) {
     const grid = add(parent, 'div');

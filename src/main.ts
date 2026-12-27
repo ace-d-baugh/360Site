@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { showFallback, showHint } from './extras';
 import { createHotspots } from './hotspots';
+import './style.css';
 import { animations, buildRoom } from './room';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
@@ -16,7 +17,7 @@ function start(renderer: WebGLRenderer) {
   // Multisampled target, because the post-processing bypasses the canvas antialiasing.
   const composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new Vector2(1, 1), 0.45, 0.35, 1.1));
+  composer.addPass(new UnrealBloomPass(new Vector2(1, 1), 0.38, 0.45, 1.15));
   composer.addPass(new OutputPass());
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -27,7 +28,10 @@ function start(renderer: WebGLRenderer) {
   }
 
   // Full rate while the view changes; about 30 fps for the fire and rain otherwise.
+  let last = 0;
   renderer.setAnimationLoop((ms) => {
+    hotspots.tick(Math.min((ms - last) / 1000, 0.05));
+    last = ms;
     if (!dirty && (still.matches || ms - drawn < 30)) return;
     dirty = false;
     drawn = ms;
@@ -55,12 +59,17 @@ function start(renderer: WebGLRenderer) {
 
   // The first frame compiles the shaders, so lift the loading screen after it.
   composer.render();
-  document.querySelector('#loading')!.remove();
+  const loading = document.querySelector('#loading')!;
+  loading.classList.add('done');
+  setTimeout(() => loading.remove(), 800);
   showHint(canvas);
 }
 
 // Let the loading screen paint before the room is built, which blocks for a moment.
-setTimeout(() => {
+// Canvas textures draw with the web fonts, so those have to arrive first.
+const fonts = ['1em "Poiret One"', '1em "Josefin Sans"', '600 1em "Josefin Sans"'].map((f) => document.fonts.load(f));
+
+Promise.allSettled(fonts).then(() => setTimeout(() => {
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ canvas });
@@ -69,4 +78,4 @@ setTimeout(() => {
     return;
   }
   start(renderer);
-}, 50);
+}, 50));

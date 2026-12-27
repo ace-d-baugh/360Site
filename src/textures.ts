@@ -146,7 +146,7 @@ export function projectArt(title: string): Draw {
 
 function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, size: number, color = SILVER) {
   ctx.fillStyle = color;
-  ctx.font = `600 ${size}px "Century Gothic", Futura, sans-serif`;
+  ctx.font = `600 ${size}px "Josefin Sans", "Century Gothic", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y, max);
@@ -159,7 +159,11 @@ export function plate(text: string): Draw {
     ctx.strokeStyle = CYAN;
     ctx.lineWidth = 4;
     ctx.strokeRect(4, 4, w - 8, h - 8);
-    label(ctx, text, w / 2, h / 2, w - 30, Math.round(h * 0.55));
+    ctx.font = `${Math.round(h * 0.56)}px "Poiret One", "Century Gothic", sans-serif`;
+    ctx.fillStyle = SILVER;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, w / 2, h / 2 + h * 0.03, w - 30);
   };
 }
 
@@ -206,7 +210,7 @@ export const dossier: Draw = (ctx, w, h) => {
   ctx.fillStyle = '#d9d3c0';
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = NAVY;
-  ctx.font = '700 46px "Century Gothic", Futura, sans-serif';
+  ctx.font = '600 46px "Josefin Sans", "Century Gothic", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('RÉSUMÉ', w / 2, 70);
   for (let y = 110; y < h - 30; y += 26) ctx.fillRect(34, y, w - 68 - ((y * 7) % 60), 6);
