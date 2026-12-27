@@ -90,7 +90,7 @@ function reflect(scene: Scene, floor: MeshStandardMaterial) {
 // Soft darkening where things meet the floor or wall, which anchors them.
 function shadows(scene: Scene) {
   for (const [w, d, x, z] of [
-    [2.1, 1, 0, 2.6], [0.7, 0.6, 0, 3.25], [0.5, 1.8, -3.8, 2], [0.8, 0.95, -3.55, 0], [0.9, 2.5, 3.6, 0],
+    [2.1, 1, 0, 2.6], [0.7, 0.6, 0, 3.25], [0.55, 1.95, -3.78, 2], [0.7, 0.95, -3.55, 0], [0.9, 2.5, 3.6, 0],
     [0.45, 0.45, 3.78, 3.78], [0.45, 0.45, -3.78, 3.78], [0.45, 0.45, 3.78, -3.78], [0.45, 0.45, -3.78, -3.78],
   ]) {
     const s = shadow(w, d, 0.25);
@@ -361,6 +361,41 @@ function study(scene: Scene) {
   rod(g, 0.26, 0.28, 0.03, silver, 0, FLOOR + 0.015, 0.75);
 }
 
+/** An unseen box that stands in as the hotspot for a model, before and after it loads. */
+function standIn(scene: Scene, id: string, on: Group, w: number, h: number, d: number, x: number, y: number, z: number) {
+  const body = hotspot(scene, id, on, w, h, d, x, y, z, black);
+  body.material.visible = false;
+  return body;
+}
+
+const spine = (color: number) => standard({ color, roughness: 0.55, metalness: 0.1 });
+
+function model(parent: Object3D, name: string, y: number, z: number) {
+  // Cloned per model, so that highlighting one does not light the others.
+  const body = lacquer.clone();
+  body.userData.rest = 0;
+  body.userData.lit = 0x0d3a58;
+  const materials: Record<string, MeshStandardMaterial | MeshBasicMaterial> = {
+    lacquer: body,
+    silver: standard({ color: 0xc0c8d8, metalness: 0.9, roughness: 0.38, flatShading: true }),
+    black,
+    neon: new MeshBasicMaterial({ color: art.CYAN }),
+    glass: standard({ color: 0x9fdcff, transparent: true, opacity: 0.13, roughness: 0.3, metalness: 0.4, depthWrite: false }),
+    book0: spine(0x24398c),
+    book1: spine(0x6a2a72),
+    book2: spine(0x127488),
+    book3: spine(0x8c94a8),
+    book4: spine(0x2a2a48),
+  };
+  new GLTFLoader().load(asset(`models/${name}.glb`), ({ scene: loaded }) => {
+    loaded.position.set(0, y, z);
+    loaded.traverse((part) => {
+      if (part instanceof Mesh) part.material = materials[(part.material as MeshStandardMaterial).name];
+    });
+    parent.add(loaded);
+  });
+}
+
 function westWall(scene: Scene) {
   const g = wall(scene, 'west');
   // Door (local +x points south to north), leading to the fine art gallery
@@ -376,40 +411,15 @@ function westWall(scene: Scene) {
   rod(door, 0.035, 0.035, 0.25, silver, -0.4, -0.15, 0.075);
   picture(door, 0.6, 0.15, art.plate('FINE ART'), 0, 0.18, 0.04);
 
-  // Bookshelf
-  const shelf = -2;
-  const skills = hotspot(scene, 'skills', g, 1.7, 2.3, 0.04, shelf, FLOOR + 1.15, 0.02, black);
-  const inShelf = (w: number, h: number, d: number, m: MeshStandardMaterial, x: number, y: number, z: number) =>
-    box(skills, w, h, d, m, x - shelf, y - (FLOOR + 1.15), z - 0.02);
-  for (const x of [-0.85, 0.85]) inShelf(0.07, 2.3, 0.4, lacquer, shelf + x, FLOOR + 1.15, 0.2);
-  const spines = [0x1a2a6c, 0x45204f, 0x0f5c6e, 0x8c94a8, 0x23233a].map((color) => standard({ color, roughness: 0.6 }));
-  for (let level = 0; level < 5; level++) {
-    const y = FLOOR + 0.1 + level * 0.54;
-    inShelf(1.7, 0.04, 0.4, lacquer, shelf, y, 0.2);
-    inShelf(1.7, 0.012, 0.012, silver, shelf, y, 0.406);
-    if (level === 4) break;
-    for (let i = 0, x = -0.78; x < 0.72; i++) {
-      const w = 0.045 + ((i * 7 + level) % 4) * 0.012;
-      const h = 0.28 + ((i * 5 + level * 3) % 5) * 0.035;
-      if ((i + level * 2) % 11 !== 9) inShelf(w, h, 0.24, spines[(i * 3 + level) % 5], shelf + x + w / 2, y + 0.02 + h / 2, 0.2);
-      x += w + 0.008;
-    }
-  }
+  // Bookshelf and résumé case, modelled in Blender (tools/furniture.py)
+  const skills = standIn(scene, 'skills', g, 1.86, 2.55, 0.46, -2, FLOOR + 1.275, 0.23);
+  model(skills, 'bookshelf', -1.275, -0.23);
+  picture(skills, 0.66, 0.11, art.plate('SKILLS'), 0, 2.18 - 1.275, 0.14);
 
-  picture(skills, 0.8, 0.14, art.plate('SKILLS'), 0, 1.25, 0.4);
-
-  // Display case holding the résumé
-  const stand = hotspot(scene, 'resume', g, 0.9, 0.08, 0.6, 0, FLOOR + 0.92, 0.45);
-  box(stand, 0.7, 0.82, 0.45, lacquer, 0, -0.45);
-  for (const x of [-0.28, 0, 0.28]) box(stand, 0.035, 0.7, 0.02, silver, x, -0.45, 0.235);
-  const page = picture(stand, 0.34, 0.45, art.dossier, 0, 0.19, -0.02);
+  const stand = standIn(scene, 'resume', g, 0.92, 1.63, 0.62, 0, FLOOR + 0.815, 0.45);
+  model(stand, 'case', -0.815, 0);
+  const page = picture(stand, 0.34, 0.45, art.dossier, 0, 1.17 - 0.815, -0.02);
   page.rotation.x = -0.4;
-  const glass = standard({ color: 0x9fdcff, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.5, depthWrite: false });
-  box(stand, 0.8, 0.5, 0.5, glass, 0, 0.29);
-  for (const x of [-0.4, 0.4])
-    for (const z of [-0.25, 0.25]) box(stand, 0.02, 0.5, 0.02, silver, x, 0.29, z);
-  for (const z of [-0.25, 0.25]) box(stand, 0.82, 0.02, 0.02, silver, 0, 0.54, z);
-  for (const x of [-0.4, 0.4]) box(stand, 0.02, 0.02, 0.5, silver, x, 0.54, 0);
 }
 
 // Modelled in Blender (tools/chandelier.py). An unseen volume stands in for it as the hotspot, so it

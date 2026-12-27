@@ -97,7 +97,7 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
     mesh.traverse((part) => {
       const material = (part as Mesh).material as MeshStandardMaterial | undefined;
       if (material?.emissiveMap) material.emissive.setHex(on ? 0x999999 : 0x555555);
-      else if (material?.userData.rest !== undefined) material.emissive.setHex(on ? 0x2f9fd0 : material.userData.rest);
+      else if (material?.userData.rest !== undefined) material.emissive.setHex(on ? (material.userData.lit ?? 0x2f9fd0) : material.userData.rest);
       else if (part === mesh) material!.emissive.setHex(on ? 0x0e5570 : mesh.userData.glow ?? 0);
     });
   }
