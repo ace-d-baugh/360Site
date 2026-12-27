@@ -63,37 +63,140 @@ export const wallPaper: Draw = (ctx, w, h) => {
   ctx.strokeRect(w * 0.45 - 5, base - 92, 10, 10);
 };
 
-export const floorTiles: Draw = (ctx, w, h) => {
-  ctx.fillStyle = '#0a0f22';
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = '#4a5578';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(0, 0, w, h);
-  line(ctx, [w / 2, 24, w - 24, h / 2, w / 2, h - 24, 24, h / 2, w / 2, 24]);
+/** Draws something in each quarter of a square floor, turned about the centre. */
+function quarters(ctx: CanvasRenderingContext2D, size: number, draw: () => void) {
+  for (let i = 0; i < 4; i++) {
+    ctx.save();
+    ctx.translate(size / 2, size / 2);
+    ctx.rotate((i * Math.PI) / 2);
+    draw();
+    ctx.restore();
+  }
+}
+
+function polygon(ctx: CanvasRenderingContext2D, points: number[], color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+  ctx.fill();
+}
+
+function ring(ctx: CanvasRenderingContext2D, r: number, color: string, width: number) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+// The floor is 2048 px across 8 m, so 256 px to the metre.
+export const floorInlay: Draw = (ctx, w) => {
+  const next = random(11);
+  const half = w / 2;
+  ctx.fillStyle = '#080d20';
+  ctx.fillRect(0, 0, w, w);
+  // Marble veining
+  for (let i = 0; i < 260; i++) {
+    let x = next() * w;
+    let y = next() * w;
+    ctx.strokeStyle = `rgba(150, 170, 220, ${0.03 + next() * 0.07})`;
+    ctx.lineWidth = 0.5 + next() * 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let j = 0; j < 8; j++) ctx.lineTo((x += (next() - 0.35) * 70), (y += (next() - 0.5) * 70));
+    ctx.stroke();
+  }
+  quarters(ctx, w, () => {
+    // Long rays from the medallion, alternately stone and silver-edged
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 12;
+      const b = a + Math.PI / 24;
+      polygon(ctx, [0, 0, Math.cos(a) * 850, Math.sin(a) * 850, Math.cos(b) * 850, Math.sin(b) * 850], '#14204ccc');
+      ctx.strokeStyle = '#7d88a8';
+      ctx.lineWidth = 3;
+      line(ctx, [0, 0, Math.cos(a) * 850, Math.sin(a) * 850]);
+    }
+    // Stepped corner with a fan
+    ctx.strokeStyle = '#aab4cc';
+    for (const [inset, width] of [[30, 10], [62, 3], [96, 6]]) {
+      ctx.lineWidth = width;
+      const e = half - inset;
+      line(ctx, [e, 0, e, e - 150, e - 50, e - 150, e - 50, e - 100, e - 100, e - 100, e - 100, e - 50, e - 150, e - 50, e - 150, e, 0, e]);
+    }
+    ctx.lineWidth = 4;
+    fan(ctx, half - 130, half - 130, 230, 8, Math.PI, Math.PI * 1.5);
+    // Chevrons along the walls
+    ctx.lineWidth = 5;
+    for (let x = -600; x <= 600; x += 100) line(ctx, [x - 30, half - 175, x, half - 140, x + 30, half - 175]);
+  });
+  ctx.save();
+  ctx.translate(half, half);
+  ring(ctx, 420, '#aab4cc', 12);
+  ring(ctx, 448, '#6d7794', 3);
+  ring(ctx, 640, '#6d7794', 4);
+  ctx.restore();
+};
+
+/** The glowing traces in the floor, on black so it can light them. */
+export const floorCircuit: Draw = (ctx, w) => {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, w, w);
+  quarters(ctx, w, () => {
+    for (const side of [-1, 1]) {
+      ctx.strokeStyle = side > 0 ? '#1f93b8' : '#16708f';
+      ctx.lineWidth = 5;
+      const s = side;
+      line(ctx, [462, 40 * s, 560, 40 * s, 640, 120 * s, 800, 120 * s, 840, 160 * s, 930, 160 * s]);
+      line(ctx, [640, 120 * s, 640, 230 * s, 700, 290 * s, 790, 290 * s]);
+      ctx.fillStyle = CYAN;
+      for (const [x, y] of [[930, 160], [790, 290], [462, 40]]) ctx.fillRect(x - 9, y * s - 9, 18, 18);
+    }
+  });
 };
 
 export const medallion: Draw = (ctx, w) => {
   const c = w / 2;
-  ctx.fillStyle = NAVY;
-  ctx.fillRect(0, 0, w, w);
-  for (let i = 0; i < 32; i++) {
-    const a = (i * Math.PI) / 16;
-    const r = i % 2 ? c * 0.62 : c * 0.86;
-    ctx.fillStyle = i % 2 ? '#6d7794' : SILVER;
+  ctx.save();
+  ctx.translate(c, c);
+  const disc = (r: number, color: string) => {
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.moveTo(c, c);
-    ctx.lineTo(c + Math.cos(a - 0.07) * r * 0.6, c + Math.sin(a - 0.07) * r * 0.6);
-    ctx.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r);
-    ctx.lineTo(c + Math.cos(a + 0.07) * r * 0.6, c + Math.sin(a + 0.07) * r * 0.6);
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
+  };
+  const star = (points: number, outer: number, inner: number, light: string, dark: string, turn = 0) => {
+    for (let i = 0; i < points; i++) {
+      const a = (i * Math.PI * 2) / points + turn;
+      const half = Math.PI / points;
+      const tip = [Math.cos(a) * outer, Math.sin(a) * outer];
+      // Two shades to each point give it a faceted look.
+      polygon(ctx, [0, 0, Math.cos(a - half) * inner, Math.sin(a - half) * inner, ...tip], light);
+      polygon(ctx, [0, 0, ...tip, Math.cos(a + half) * inner, Math.sin(a + half) * inner], dark);
+    }
+  };
+  disc(c, NAVY);
+  ring(ctx, c - 8, SILVER, 16);
+  ring(ctx, c - 30, CYAN, 4);
+  // Outer band of small fans
+  for (let i = 0; i < 24; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 12);
+    ctx.strokeStyle = '#8f9ab8';
+    ctx.lineWidth = 3;
+    fan(ctx, 0, -(c - 100), 54, 6);
+    ctx.restore();
   }
-  for (const [r, color, width] of [[0.96, SILVER, 14], [0.9, CYAN, 4], [0.3, NAVY, 40], [0.22, SILVER, 8]] as const) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.arc(c, c, c * r, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  ring(ctx, c - 104, SILVER, 6);
+  disc(c - 120, '#101a42');
+  star(32, c - 130, c * 0.42, '#56628c', '#2c375f', Math.PI / 32);
+  star(8, c - 124, c * 0.2, '#e3e9f5', '#8c96b4');
+  star(8, c * 0.56, c * 0.17, '#9fdcf0', '#2f7fa8', Math.PI / 8);
+  disc(c * 0.2, NAVY);
+  ring(ctx, c * 0.2, SILVER, 10);
+  ring(ctx, c * 0.16, CYAN, 3);
+  star(16, c * 0.14, c * 0.05, '#e3e9f5', '#8c96b4');
+  disc(c * 0.035, CYAN);
+  ctx.restore();
 };
 
 export const ceilingCoffer: Draw = (ctx, w, h) => {

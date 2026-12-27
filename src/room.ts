@@ -22,7 +22,6 @@ const standard = (params: MeshStandardMaterialParameters) => new MeshStandardMat
 const silver = standard({ color: 0xc0c8d8, metalness: 0.9, roughness: 0.48 });
 const lacquer = standard({ color: 0x0d1538, metalness: 0.4, roughness: 0.25 });
 const black = standard({ color: 0x06070d, metalness: 0.6, roughness: 0.3 });
-const leather = standard({ color: 0x1a2350, roughness: 0.6 });
 /** Per-frame updates, in seconds. */
 export const animations: ((time: number) => void)[] = [];
 
@@ -145,7 +144,14 @@ function hang(on: Group, w: number, h: number, x: number, y: number) {
 function shell(scene: Scene) {
   const side = () =>
     standard({ map: art.texture(256, 1024, art.wallPaper, 8, 1), side: BackSide, roughness: 0.7 });
-  const floor = standard({ map: art.texture(256, 256, art.floorTiles, 8, 8), side: BackSide, roughness: 0.4, metalness: 0.3 });
+  const floor = standard({
+    map: art.texture(2048, 2048, art.floorInlay),
+    emissiveMap: art.texture(2048, 2048, art.floorCircuit),
+    emissive: 0x999999,
+    side: BackSide,
+    roughness: 0.4,
+    metalness: 0.3,
+  });
   if (mirrorFloor()) reflect(scene, floor);
   const ceiling = standard({ map: art.texture(512, 512, art.ceilingCoffer, 4, 4), side: BackSide });
   // Face order: +x, -x, ceiling, floor, +z, -z
@@ -334,31 +340,19 @@ function study(scene: Scene) {
   for (const y of [-0.73, 1.43]) box(g, 4.14, 0.07, 0.1, silver, 0, y, 0.05);
   for (const [w, y] of [[3, 1.5], [1.9, 1.57], [0.9, 1.64]]) box(g, w, 0.07, 0.08, lacquer, 0, y, 0.04);
 
-  // Desk, facing the middle of the room (local z = distance from the south wall)
+  // Desk facing the middle of the room, local z being the distance from the south wall
   const top = FLOOR + 0.78;
-  box(g, 1.9, 0.06, 0.85, leather, 0, top, 1.4);
-  box(g, 1.94, 0.015, 0.89, silver, 0, top - 0.035, 1.4);
-  for (const x of [-0.72, 0.72]) {
-    box(g, 0.38, 0.72, 0.75, lacquer, x, FLOOR + 0.38, 1.4);
-    for (let i = 0; i < 3; i++) box(g, 0.28 - i * 0.08, 0.012, 0.012, silver, x, FLOOR + 0.55 - i * 0.12, 1.78);
-  }
-  box(g, 1.06, 0.5, 0.04, lacquer, 0, FLOOR + 0.48, 1.65);
-  box(g, 0.8, 0.012, 0.012, magenta, 0, FLOOR + 0.48, 1.675);
+  model(g, 'desk', FLOOR, 1.4);
   phone(scene, g, -0.45, top + 0.03, 1.45);
   // Lamp
   rod(g, 0.09, 0.11, 0.03, silver, 0.55, top + 0.045, 1.3);
   rod(g, 0.012, 0.012, 0.32, silver, 0.55, top + 0.2, 1.3);
   const shade = mesh(g, new CylinderGeometry(0.08, 0.08, 0.34, 20, 1, false, 0, Math.PI), standard({ color: 0x1f9fc4, emissive: 0x0c4a5e }), 0.55, top + 0.37, 1.3);
   shade.rotation.z = Math.PI / 2;
-  const pool = new PointLight(0x8fe4ff, 0.8, 2.5);
-  pool.position.set(0.55, top + 0.3, 1.3);
+  const pool = new PointLight(0x8fe4ff, 0.18, 2.5);
+  pool.position.set(0.55, top + 0.34, 1.3);
   g.add(pool);
-  // Chair
-  box(g, 0.6, 0.1, 0.55, leather, 0, FLOOR + 0.5, 0.75);
-  box(g, 0.62, 0.8, 0.1, leather, 0, FLOOR + 0.92, 0.48);
-  for (const [w, y] of [[0.44, 1.36], [0.24, 1.41]]) box(g, w, 0.07, 0.1, silver, 0, FLOOR + y, 0.48);
-  rod(g, 0.04, 0.04, 0.45, silver, 0, FLOOR + 0.23, 0.75);
-  rod(g, 0.26, 0.28, 0.03, silver, 0, FLOOR + 0.015, 0.75);
+  model(g, 'chair', FLOOR, 0.72);
 }
 
 /** An unseen box that stands in as the hotspot for a model, before and after it loads. */
@@ -379,6 +373,7 @@ function model(parent: Object3D, name: string, y: number, z: number) {
     lacquer: body,
     silver: standard({ color: 0xc0c8d8, metalness: 0.9, roughness: 0.38, flatShading: true }),
     black,
+    leather: standard({ color: 0x23307a, roughness: 0.48, metalness: 0.15 }),
     neon: new MeshBasicMaterial({ color: art.CYAN }),
     glass: standard({ color: 0x9fdcff, transparent: true, opacity: 0.13, roughness: 0.3, metalness: 0.4, depthWrite: false }),
     book0: spine(0x24398c),
@@ -387,6 +382,13 @@ function model(parent: Object3D, name: string, y: number, z: number) {
     book3: spine(0x8c94a8),
     book4: spine(0x2a2a48),
   };
+  // The desk top sits right under the chandelier light, so it has to be matte to avoid glare.
+  if (name === 'desk') {
+    const matte = standard({ color: 0x070a1a, roughness: 0.85, metalness: 0 });
+    materials.black = matte;
+    body.roughness = 0.75;
+    body.metalness = 0.1;
+  }
   new GLTFLoader().load(asset(`models/${name}.glb`), ({ scene: loaded }) => {
     loaded.position.set(0, y, z);
     loaded.traverse((part) => {

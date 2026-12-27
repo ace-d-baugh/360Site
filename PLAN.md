@@ -38,7 +38,7 @@ A night-time Art Deco office with a cyberpunk twist. Candidate replacement for d
 ## Tech
 - Vite, TypeScript, Three.js; static, no backend
 - `hotspots.json`: name, label, URL, image per link
-- Room modelled in code; the chandelier, bookshelf and résumé case are Blender models built by scripts in `tools/`
+- Room modelled in code; the chandelier, bookshelf, résumé case, desk and chair are Blender models built by scripts in `tools/`
 - Baked lighting, selective bloom, shader flame, compressed textures
 - Plain link menu and text fallback for accessibility, SEO and no WebGL
 

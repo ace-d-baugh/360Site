@@ -1,4 +1,4 @@
-"""Builds public/models/bookshelf.glb and case.glb. Run: pip install bpy && python tools/furniture.py
+"""Builds public/models/bookshelf.glb, case.glb, desk.glb and chair.glb. Run: pip install bpy && python tools/furniture.py
 
 Each stands on its origin with its front towards -Y (+Z in glTF). The site swaps in materials by name.
 """
@@ -10,7 +10,7 @@ import bpy
 import bmesh
 
 OUT = Path(__file__).resolve().parent.parent / 'public/models'
-NAMES = ['lacquer', 'silver', 'black', 'neon', 'glass', 'book0', 'book1', 'book2', 'book3', 'book4']
+NAMES = ['lacquer', 'silver', 'black', 'neon', 'glass', 'leather', 'book0', 'book1', 'book2', 'book3', 'book4']
 
 
 def reset():
@@ -198,6 +198,87 @@ def case():
     save(parts, 'case.glb')
 
 
+def slab(parts, name, w, d, z0, z1, radius, at=(0, 0), bevel=0.004, steps=6):
+    """An upright block with rounded corners."""
+    radius = min(radius, w / 2 - 0.001, d / 2 - 0.001)
+    corners = ((w / 2 - radius, d / 2 - radius, 0), (-w / 2 + radius, d / 2 - radius, 1),
+               (-w / 2 + radius, -d / 2 + radius, 2), (w / 2 - radius, -d / 2 + radius, 3))
+    outline = [(at[0] + cx + radius * cos(a), at[1] + cy + radius * sin(a))
+               for cx, cy, q in corners for a in ((q + i / steps) * pi / 2 for i in range(steps + 1))]
+    bm = bmesh.new()
+    low = [bm.verts.new((x, y, z0)) for x, y in outline]
+    high = [bm.verts.new((x, y, z1)) for x, y in outline]
+    for i in range(len(outline)):
+        j = (i + 1) % len(outline)
+        bm.faces.new((low[i], low[j], high[j], high[i]))
+    bm.faces.new(low[::-1])
+    bm.faces.new(high)
+    add(parts, name, bm, bevel)
+
+
+def desk():
+    parts = reset()
+    # Curved, fluted pedestals on stepped plinths
+    for side in (-1, 1):
+        x = side * 0.66
+        slab(parts, 'black', 0.54, 0.76, 0, 0.04, 0.24, (x, 0))
+        slab(parts, 'silver', 0.51, 0.73, 0.04, 0.065, 0.23, (x, 0))
+        slab(parts, 'lacquer', 0.47, 0.69, 0.065, 0.70, 0.22, (x, 0))
+        for z in (0.12, 0.66):
+            slab(parts, 'silver', 0.485, 0.705, z, z + 0.014, 0.227, (x, 0), 0)
+        for i in range(-3, 4):  # flutes on the face towards the room
+            box(parts, 'silver', (0.011, 0.012, 0.50), (x + i * 0.028, -0.347, 0.39))
+        for i in range(3):  # drawers on the sitter's side
+            box(parts, 'black', (0.30, 0.012, 0.16), (x, 0.347, 0.20 + i * 0.19))
+            box(parts, 'silver', (0.11, 0.02, 0.016), (x, 0.358, 0.24 + i * 0.19))
+    # Modesty panel with a sunburst
+    box(parts, 'lacquer', (0.86, 0.04, 0.48), (0, -0.26, 0.45), 0.008)
+    for i in range(11):
+        a = pi * (i + 0.5) / 11
+        r = 0.36 if i % 2 == 0 else 0.27
+        box(parts, 'silver', (0.012, 0.006, r - 0.08), (cos(a) * (r + 0.08) / 2, -0.283, 0.24 + sin(a) * (r + 0.08) / 2), 0, pi / 2 - a)
+    for i in range(12):
+        a, b = pi * i / 12, pi * (i + 1) / 12
+        box(parts, 'neon', (0.022, 0.006, 0.008), (cos((a + b) / 2) * 0.08, -0.284, 0.24 + sin((a + b) / 2) * 0.08), 0, pi / 2 - (a + b) / 2)
+    box(parts, 'silver', (0.84, 0.008, 0.012), (0, -0.282, 0.235))
+    box(parts, 'neon', (0.84, 0.006, 0.008), (0, -0.282, 0.215), 0)
+    # Stepped, rounded top. Its surface is at 0.81.
+    slab(parts, 'lacquer', 1.74, 0.72, 0.70, 0.745, 0.26)
+    slab(parts, 'silver', 1.86, 0.82, 0.745, 0.763, 0.30)
+    slab(parts, 'lacquer', 1.90, 0.85, 0.763, 0.807, 0.32, bevel=0.012)
+    slab(parts, 'black', 0.78, 0.44, 0.806, 0.81, 0.05, (0, 0.14), 0)
+    for side in (-1, 1):
+        box(parts, 'silver', (0.035, 0.44, 0.006), (side * 0.40, 0.14, 0.811))
+    save(parts, 'desk.glb')
+
+
+def chair():
+    """A channel-backed shell chair, facing -Y."""
+    parts = reset()
+    prism(parts, 'silver', ((0.29, 0), (0.27, 0.025), (0.20, 0.03), (0.18, 0.05), (0.08, 0.065)), 16)
+    prism(parts, 'lacquer', ((0.055, 0.06), (0.045, 0.40)), 8)
+    for z in (0.14, 0.34):
+        prism(parts, 'silver', ((0.062, z), (0.062, z + 0.02)), 8)
+    slab(parts, 'silver', 0.62, 0.56, 0.40, 0.43, 0.2)
+    slab(parts, 'neon', 0.56, 0.50, 0.394, 0.40, 0.17, bevel=0)
+    slab(parts, 'leather', 0.60, 0.54, 0.43, 0.53, 0.2, bevel=0.035)
+    # Scalloped back: rounded channels that rise to the middle and wrap forwards
+    for i in range(-3, 4):
+        x, y = i * 0.092, 0.27 - abs(i) ** 2 * 0.014
+        top = 1.42 - abs(i) ** 1.6 * 0.075
+        slab(parts, 'leather', 0.092, 0.085, 0.46, top, 0.04, (x, y), 0.022)
+        slab(parts, 'silver', 0.096, 0.09, top, top + 0.018, 0.042, (x, y))
+        slab(parts, 'silver', 0.05, 0.05, top + 0.018, top + 0.036, 0.02, (x, y))
+        slab(parts, 'silver', 0.096, 0.09, 0.53, 0.548, 0.042, (x, y))
+    for side in (-1, 1):  # arms
+        slab(parts, 'silver', 0.03, 0.03, 0.50, 0.70, 0.012, (side * 0.335, -0.14))
+        slab(parts, 'leather', 0.075, 0.44, 0.69, 0.745, 0.035, (side * 0.335, 0.03), 0.018)
+        slab(parts, 'silver', 0.05, 0.42, 0.675, 0.69, 0.022, (side * 0.335, 0.03))
+    save(parts, 'chair.glb')
+
+
 OUT.mkdir(parents=True, exist_ok=True)
 bookshelf()
 case()
+desk()
+chair()
