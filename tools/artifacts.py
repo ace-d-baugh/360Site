@@ -1,4 +1,4 @@
-"""Builds public/models/trophy.glb and phone.glb. Run: pip install bpy && python tools/artifacts.py
+"""Builds public/models/trophy.glb, phone.glb and lamp.glb. Run: pip install bpy && python tools/artifacts.py
 
 Each stands on its origin with its front towards -Y (+Z in glTF). Measurements are read off reference
 pictures in pixels and scaled down to metres.
@@ -197,7 +197,115 @@ def phone():
     save(parts, 'phone.glb')
 
 
+def lamp():
+    """An articulated desk lamp: the jointed arm in profile, the long shade across the front."""
+    parts = reset()
+    s = 0.00068
+
+    def at(px, py, y=0.0):
+        return Vector(((px - 400) * s, y, (998 - py) * s))
+
+    def trace(points, y, w=0.0022, name='neon'):
+        for p, q in zip(points, points[1:]):
+            beam(parts, name, at(*p, y), at(*q, y), (w, 0.002), bevel=0)
+
+    # Base: chamfered silver rim, navy sides, walnut-dark deck
+    slab(parts, 'silver', 0.27, 0.17, 0, 0.012, 0.025, (0.002, 0), steps=1)
+    slab(parts, 'lacquer', 0.262, 0.162, 0.012, 0.04, 0.022, (0.002, 0), steps=1)
+    slab(parts, 'silver', 0.268, 0.168, 0.04, 0.049, 0.025, (0.002, 0), steps=1)
+    slab(parts, 'black', 0.235, 0.14, 0.049, 0.056, 0.02, (0.002, 0), steps=1)
+    for x in (-0.085, 0.072):
+        points = [(-0.035, 0.022), (-0.012, 0.022), (-0.004, 0.03), (0.02, 0.03), (0.034, 0.022)]
+        for p, q in zip(points, points[1:]):
+            beam(parts, 'neon', (x + p[0], -0.0825, p[1]), (x + q[0], -0.0825, q[1]), (0.0022, 0.002), bevel=0)
+    for k in range(3):
+        beam(parts, 'silver', (-0.045 + k * 0.012, -0.082, 0.044), (-0.02 + k * 0.012, -0.082, 0.012), (0.006, 0.003), bevel=0)
+    box(parts, 'silver', (0.028, 0.008, 0.028), (0.02, -0.083, 0.026), 0.009)
+    box(parts, 'silver', (0.034, 0.006, 0.022), (0.112, -0.083, 0.026))
+    lathe(parts, 'silver', ((0.005, 0), (0.0035, 0.018), (0.005, 0.022)), (0.112, -0.086, 0.026), (0.25, -1, 0.4))
+    # Turret and hinge
+    box(parts, 'silver', (0.13, 0.11, 0.012), (-0.005, 0, 0.062), 0.003)
+    prism(parts, 'lacquer', ((0.07, 0.068), (0.045, 0.115)), 4, (0, 0), 0.9)
+    extrude(parts, 'silver', [(x, z) for x, z in ((-0.012, 0.112), (0.02, 0.112), (0.02, 0.085), (0.004, 0.07), (-0.012, 0.085))], -0.047, -0.036)
+    box(parts, 'neon', (0.01, 0.004, 0.028), (0.004, -0.048, 0.093), 0.002)
+    # Small valve beside the turret
+    lathe(parts, 'silver', ((0.016, 0), (0.016, 0.014)), (-0.062, -0.02, 0.068))
+    lathe(parts, 'glow', ((0.004, 0), (0.004, 0.028)), (-0.062, -0.02, 0.082))
+    lathe(parts, 'glass', ((0.013, 0), (0.013, 0.034), (0.008, 0.044), (0.002, 0.048)), (-0.062, -0.02, 0.082))
+
+    def joint(px, py, r, depth):
+        for radius, d, name in ((r, depth, 'lacquer'), (r * 0.8, depth + 0.012, 'silver'), (r * 0.35, depth + 0.026, 'black'),
+                                (r * 0.2, depth + 0.032, 'silver')):
+            lathe(parts, name, ((radius, 0), (radius, d)), at(px, py, d / 2), (0, -1, 0), 24)
+
+    foot, elbow, neck = (395, 765), (248, 525), (385, 370)
+    for p, q in ((foot, elbow), (elbow, neck)):
+        a, b = at(*p), at(*q)
+        side = (b - a).normalized().cross(Vector((0, 1, 0))) * 0.015
+        for y in (-0.022, 0.022):
+            for off in (-side, side):
+                beam(parts, 'silver', a + off + Vector((0, y, 0)), b + off + Vector((0, y, 0)), (0.009, 0.011))
+            beam(parts, 'lacquer', a + Vector((0, y, 0)), b + Vector((0, y, 0)), (0.022, 0.004), bevel=0)
+            for t in (0.12, 0.5, 0.88):
+                c = a.lerp(b, t) + Vector((0, y, 0))
+                beam(parts, 'silver', c - side, c + side, (0.012, 0.011))
+    joint(*foot, 0.028, 0.07)
+    joint(*elbow, 0.022, 0.065)
+    joint(*neck, 0.016, 0.06)
+    cord = [at(405, 750, 0.02), at(330, 690, 0.03), at(270, 600, 0.035), at(215, 530, 0.035), at(232, 470, 0.03), at(300, 420, 0.02), at(390, 385, 0.01)]
+    path(parts, 'silver', cord, [(0.005, 0.005)] * len(cord), 0)
+    path(parts, 'silver', [at(215, 850, 0.04), at(160, 845, 0.04), at(105, 860, 0.02), at(70, 990, 0)], [(0.006, 0.006)] * 4, 0)
+
+    # Shade: a long faceted hood with blue glass panes and silver ribs
+    def hood(name, xs, profile, bevel=0.002):
+        """Sweeps a (y, height in pixels) profile between two pixel columns."""
+        bm = bmesh.new()
+        ends = [[bm.verts.new(at(px, py, y)) for y, py in profile] for px in xs]
+        for i in range(len(profile)):
+            j = (i + 1) % len(profile)
+            bm.faces.new((ends[0][i], ends[0][j], ends[1][j], ends[1][i]))
+        bm.faces.new(ends[0])
+        bm.faces.new(ends[1][::-1])
+        add(parts, name, bm, bevel)
+
+    low = [(-0.072, 345), (-0.072, 372), (0.072, 372), (0.072, 345)]
+    hood('lacquer', (280, 718), low)
+    for py in (345, 370):
+        hood('silver', (277, 721), [(-0.076, py - 3), (-0.076, py + 4), (0.076, py + 4), (0.076, py - 3)], 0.001)
+    hood('glow', (300, 700), [(-0.06, 374), (-0.06, 379), (0.06, 379), (0.06, 374)], 0)
+    roof = [(-0.066, 342), (-0.03, 238), (0.03, 238), (0.066, 342)]
+    hood('lacquer', (292, 395), [(-0.07, 342), (-0.034, 230), (0.034, 230), (0.07, 342)])
+    hood('crystal', (395, 690), roof, 0.003)
+    hood('black', (470, 600), [(-0.03, 240), (-0.018, 212), (0.018, 212), (0.03, 240)])
+    hood('lacquer', (665, 712), [(-0.064, 342), (-0.028, 262), (0.028, 262), (0.064, 342)])
+
+    def rib(px, lean=0, w=12):
+        points = [(px - lean, -0.069, 345), (px, -0.033, 234), (px, 0.033, 234), (px - lean, 0.069, 345)]
+        for (x0, y0, z0), (x1, y1, z1) in zip(points, points[1:]):
+            beam(parts, 'silver', at(x0, z0, y0), at(x1, z1, y1), (w * s, 0.005))
+
+    for px in (298, 392, 660, 710):
+        rib(px)
+    for px in (462, 488, 514):
+        rib(px, 30)
+    for px in (570, 596):
+        rib(px, -30)
+    # The chevron badge and the glowing traces along the rim
+    for dy, w in ((0, 0.008), (-22, 0.005)):
+        trace([(520, 300 + dy), (560, 345 + dy), (590, 372 + dy), (640, 320 + dy)], -0.079, w, 'silver')
+    for start in (285, 640):
+        trace([(start, 362), (start + 20, 362), (start + 30, 355), (start + 60, 355), (start + 66, 362)], -0.0735)
+    trace([(385, 362), (440, 362), (450, 354), (500, 354)], -0.0735)
+    # The adjustment bar through the end of the shade
+    for dz in (0, 26):
+        beam(parts, 'silver', at(220, 310 + dz, -0.02), at(330, 292 + dz, -0.02), (0.008, 0.012))
+    beam(parts, 'silver', at(222, 306, -0.02), at(222, 340, -0.02), (0.008, 0.012))
+    joint(335, 300, 0.022, 0.155)
+    save(parts, 'lamp.glb')
+
+
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     trophy()
     phone()
+    lamp()

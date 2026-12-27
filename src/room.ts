@@ -337,13 +337,13 @@ function study(scene: Scene) {
   const top = FLOOR + 0.78;
   model(g, 'desk', FLOOR, 1.4);
   phone(scene, g, -0.68, top + 0.03, 1.38);
-  // Lamp
-  rod(g, 0.09, 0.11, 0.03, silver, 0.72, top + 0.045, 1.34);
-  rod(g, 0.012, 0.012, 0.32, silver, 0.72, top + 0.2, 1.34);
-  const shade = mesh(g, new CylinderGeometry(0.08, 0.08, 0.34, 20, 1, false, 0, Math.PI), standard({ color: 0x1f9fc4, emissive: 0x0c4a5e }), 0.72, top + 0.37, 1.34);
-  shade.rotation.z = Math.PI / 2;
-  const pool = new PointLight(0x8fe4ff, 0.18, 2.5);
-  pool.position.set(0.72, top + 0.34, 1.34);
+  // Lamp (tools/artifacts.py), with its light just under the shade
+  const lamp = new Group();
+  lamp.position.x = 0.7;
+  g.add(lamp);
+  model(lamp, 'lamp', top + 0.03, 1.34);
+  const pool = new PointLight(0xffd29a, 0.12, 2.5);
+  pool.position.set(0.84, top + 0.3, 1.4);
   g.add(pool);
   model(g, 'chair', FLOOR, 0.66);
   workstation(g, top);
@@ -370,6 +370,7 @@ function model(parent: Object3D, name: string, y: number, z: number) {
     wood: standard({ color: 0x2e1710, roughness: 0.4, metalness: 0.15 }),
     leather: standard({ color: 0x1c2b5c, roughness: 0.48, metalness: 0.15 }),
     neon: new MeshBasicMaterial({ color: art.CYAN }),
+    glow: new MeshBasicMaterial({ color: 0xffe9c4 }),
     crystal: standard({ color: 0x0c2a9a, metalness: 0.55, roughness: 0.14, transparent: true, opacity: 0.88, flatShading: true }),
     glass: standard({ color: 0x9fdcff, transparent: true, opacity: 0.13, roughness: 0.3, metalness: 0.4, depthWrite: false }),
     book0: spine(0x24398c),

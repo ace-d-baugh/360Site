@@ -11,7 +11,7 @@ import bmesh
 from mathutils import Vector
 
 OUT = Path(__file__).resolve().parent.parent / 'public/models'
-NAMES = ['lacquer', 'silver', 'black', 'neon', 'glass', 'leather', 'wood', 'crystal', 'book0', 'book1', 'book2', 'book3', 'book4']
+NAMES = ['lacquer', 'silver', 'black', 'neon', 'glass', 'leather', 'wood', 'crystal', 'glow', 'book0', 'book1', 'book2', 'book3', 'book4']
 
 
 def reset():
