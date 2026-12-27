@@ -276,29 +276,117 @@ export const ceilingCoffer: Draw = (ctx, w, h) => {
   for (const inset of [8, 44, 80]) ctx.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
 };
 
+/** A rainy night city of stepped Art Deco towers, fading into haze with distance. */
 export const skyline: Draw = (ctx, w, h) => {
-  const next = random(7);
+  const next = random(23);
+  const pick = <T>(list: T[]) => list[Math.floor(next() * list.length)];
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#050a1f');
-  sky.addColorStop(1, '#3a1650');
+  sky.addColorStop(0, '#030716');
+  sky.addColorStop(0.55, '#12194a');
+  sky.addColorStop(1, '#4a2266');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
-  for (const [color, top] of [['#161c45', 0.25], ['#070a1c', 0.5]] as const) {
-    for (let x = 0; x < w; ) {
-      const bw = 50 + next() * 90;
-      const y = h * (top + next() * 0.3);
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, bw, h);
-      ctx.fillRect(x + bw * 0.25, y - 24, bw * 0.5, 24);
-      ctx.fillRect(x + bw * 0.45, y - 56, 4, 32);
-      for (let wy = y + 12; wy < h; wy += 18)
-        for (let wx = x + 8; wx < x + bw - 8; wx += 14)
-          if (next() > 0.78) {
-            ctx.fillStyle = next() > 0.85 ? MAGENTA : next() > 0.5 ? CYAN : '#ffd98a';
-            ctx.fillRect(wx, wy, 6, 8);
-          }
-      x += bw + next() * 12;
+
+  const bloom = (x: number, y: number, r: number, color: string, alpha: number) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'transparent');
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = 1;
+  };
+  // Cloud lit from below, and a veiled moon
+  for (let i = 0; i < 70; i++) bloom(next() * w, next() * h * 0.45, 60 + next() * 220, pick(['#2b2f73', '#3a2a6e', '#1c3566']), 0.28);
+  bloom(w * 0.8, h * 0.14, 190, '#9fc4ff', 0.35);
+  ctx.fillStyle = '#d6e6ff';
+  ctx.beginPath();
+  ctx.arc(w * 0.8, h * 0.14, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  interface Layer { body: string; edge: string; top: number; spread: number; width: number; cell: number; lit: number; glow: number }
+  const layers: Layer[] = [
+    { body: '#1d2458', edge: '#3a478c', top: 0.36, spread: 0.2, width: 70, cell: 9, lit: 0.16, glow: 0.45 },
+    { body: '#121842', edge: '#2f4a8a', top: 0.3, spread: 0.36, width: 120, cell: 14, lit: 0.2, glow: 0.7 },
+    { body: '#060a1d', edge: '#1d6c8c', top: 0.6, spread: 0.24, width: 180, cell: 21, lit: 0.17, glow: 1 },
+  ];
+  for (const layer of layers) {
+    for (let x = -40; x < w; ) {
+      const bw = layer.width * (0.6 + next() * 0.9);
+      let y = h * (layer.top + next() * layer.spread);
+      // Setbacks: narrower tiers stacked towards the top
+      const tiers: [number, number, number][] = [[x, y, bw]];
+      let inset = 0;
+      for (let i = Math.floor(next() * 4); i > 0; i--) {
+        inset += bw * 0.11;
+        const rise = 18 + next() * h * 0.06;
+        y -= rise;
+        tiers.push([x + inset, y, bw - inset * 2]);
+      }
+      for (const [tx, ty, tw] of tiers) {
+        ctx.fillStyle = layer.body;
+        ctx.fillRect(tx, ty, tw, h - ty);
+        ctx.fillStyle = layer.edge;
+        ctx.fillRect(tx, ty, tw, 3);
+        ctx.fillRect(tx, ty, 2, h - ty);
+      }
+      const [crownX, crownY, crownW] = tiers[tiers.length - 1];
+      const middle = crownX + crownW / 2;
+      if (next() > 0.55) {
+        ctx.fillStyle = layer.edge;
+        ctx.fillRect(middle - 2, crownY - 60, 4, 60);
+        bloom(middle, crownY - 62, 16, '#ff4d6d', layer.glow);
+      } else if (next() > 0.5) {
+        ctx.strokeStyle = next() > 0.5 ? CYAN : '#ffd98a';
+        ctx.globalAlpha = layer.glow;
+        ctx.lineWidth = 2;
+        fan(ctx, middle, crownY, crownW * 0.45, 7);
+        ctx.globalAlpha = 1;
+      }
+      // Windows in columns; whole floors and stacks light together
+      const c = layer.cell;
+      const tint = pick(['#ffd98a', '#ffd98a', '#8fe4ff', '#c7d8ff']);
+      for (let wx = x + c * 0.7; wx < x + bw - c; wx += c) {
+        const column = next();
+        const roof = tiers.filter(([tx, , tw]) => wx >= tx + 2 && wx <= tx + tw - c * 0.6).reduce((m, t) => Math.min(m, t[1]), h);
+        for (let wy = roof + c; wy < h; wy += c * 1.35) {
+          if (next() > layer.lit * (column > 0.8 ? 3.5 : 1)) continue;
+          ctx.globalAlpha = layer.glow * (0.45 + next() * 0.55);
+          ctx.fillStyle = next() > 0.95 ? MAGENTA : tint;
+          ctx.fillRect(wx, wy, c * 0.42, c * 0.7);
+        }
+      }
+      ctx.globalAlpha = 1;
+      // Neon signs down the nearer buildings
+      if (layer.cell > 10 && next() > 0.72) {
+        const color = pick([MAGENTA, CYAN, '#8a7bff']);
+        const sx = x + bw * 0.15;
+        const sy = y + 40 + next() * 80;
+        const sh = 90 + next() * 130;
+        bloom(sx + 11, sy + sh / 2, sh * 0.8, color, 0.32);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx, sy, 22, sh);
+        ctx.fillStyle = color;
+        for (let gy = sy + 9; gy < sy + sh - 12; gy += 22) ctx.fillRect(sx + 6, gy, 10, 12);
+      }
+      x += bw + next() * layer.width * 0.18;
     }
+    // Haze between the layers, warmed by the streets
+    const haze = ctx.createLinearGradient(0, h * 0.45, 0, h);
+    haze.addColorStop(0, 'transparent');
+    haze.addColorStop(1, 'rgba(96, 60, 160, 0.3)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, w, h);
+  }
+  // Traffic far below
+  for (let i = 0; i < 90; i++) {
+    const red = next() > 0.5;
+    const x = next() * w;
+    const y = h * (red ? 0.965 : 0.94) + next() * 8;
+    bloom(x, y, 14, red ? '#ff4d6d' : '#ffe2b0', 0.7);
+    ctx.fillStyle = red ? '#ff8a9c' : '#fff3d8';
+    ctx.fillRect(x - 8, y - 1, 16, 2);
   }
 };
 

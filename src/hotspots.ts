@@ -222,8 +222,10 @@ export function createHotspots(scene: Scene, camera: PerspectiveCamera, canvas: 
   } else {
     // A short sweep on arrival; any input takes over.
     const { fov } = camera;
-    controls.set(0.6, 0.12, 88);
-    controls.glide(0, 0, fov, 2.2);
+    // It settles on the portrait, on the east wall.
+    const portrait = -Math.PI / 2;
+    controls.set(portrait + 0.6, 0.12, 88);
+    controls.glide(portrait, 0.08, fov, 2.2);
   }
 
   return { place, tick };

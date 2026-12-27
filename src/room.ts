@@ -284,14 +284,14 @@ function phone(scene: Scene, desk: Group, x: number, y: number, z: number) {
 function workstation(desk: Group, top: number) {
   const surface = top + 0.03;
   const shell = standard({ color: 0x8c96ae, roughness: 0.4, metalness: 0.8 });
-  box(desk, 0.46, 0.018, 0.16, shell, -0.05, surface + 0.009, 1.22);
+  box(desk, 0.46, 0.018, 0.16, shell, 0.08, surface + 0.009, 1.22);
   const keys = new Mesh(new PlaneGeometry(0.44, 0.145), new MeshBasicMaterial({ map: art.texture(512, 168, art.keyboard) }));
   keys.rotation.set(-Math.PI / 2, 0, Math.PI);
-  keys.position.set(-0.05, surface + 0.019, 1.22);
+  keys.position.set(0.08, surface + 0.019, 1.22);
   desk.add(keys);
-  const mouse = mesh(desk, new SphereGeometry(0.038, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), shell, -0.4, surface, 1.23);
+  const mouse = mesh(desk, new SphereGeometry(0.038, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), shell, -0.27, surface, 1.23);
   mouse.scale.set(0.85, 0.75, 1.4);
-  box(desk, 0.004, 0.004, 0.03, new MeshBasicMaterial({ color: art.CYAN }), -0.4, surface + 0.028, 1.2);
+  box(desk, 0.004, 0.004, 0.03, new MeshBasicMaterial({ color: art.CYAN }), -0.27, surface + 0.028, 1.2);
 
   // Emitter bar and the beam that rises from it
   box(desk, 0.4, 0.016, 0.035, shell, 0, surface + 0.008, 1.42);
@@ -318,7 +318,10 @@ function workstation(desk: Group, top: number) {
 
 function study(scene: Scene) {
   const g = wall(scene, 'south');
-  (picture(g, 4, 2.1, art.skyline, 0, 0.35, 0.02).material as MeshStandardMaterial).emissive.setHex(0xaaaaaa);
+  // The view needs more pixels than the other pictures.
+  const city = art.texture(2048, 1075, art.skyline);
+  city.anisotropy = 8;
+  mesh(g, new PlaneGeometry(4, 2.1), standard({ map: city, emissiveMap: city, emissive: 0xbbbbbb, roughness: 1 }), 0, 0.35, 0.02);
   const glass = rain(4, 2.1);
   glass.position.set(0, 0.35, 0.03);
   g.add(glass);

@@ -47,20 +47,47 @@ export const flame = (width: number, height: number) =>
 
 export const rain = (width: number, height: number) =>
   plane(width, height, /* glsl */ `
-    float streaks(vec2 uv, float columns, float speed) {
+    // Rain in the air: short soft streaks, each in its own place, falling on a slant.
+    float falling(vec2 uv, float columns, float rows, float speed, float length) {
+      uv.x += uv.y * -0.07;
       float column = floor(uv.x * columns);
-      float y = uv.y * 3.0 + time * speed * (0.8 + hash(vec2(column, 1.0)) * 0.4) + hash(vec2(column, 2.0)) * 10.0;
-      float thin = smoothstep(0.12, 0.0, abs(fract(uv.x * columns) - 0.5));
-      float tail = fract(y);
-      return thin * smoothstep(0.65, 1.0, 1.0 - tail) * step(0.45, hash(vec2(column, floor(y))));
+      float y = uv.y * rows + time * speed * (0.85 + hash(vec2(column, 1.0)) * 0.3) + hash(vec2(column, 2.0)) * 17.0;
+      vec2 id = vec2(column, floor(y));
+      float x = fract(uv.x * columns) - 0.2 - hash(id + 3.0) * 0.6;
+      float along = fract(y) / length;
+      float streak = smoothstep(0.09, 0.0, abs(x)) * smoothstep(0.0, 0.2, along) * smoothstep(1.0, 0.35, along);
+      return streak * step(0.55, hash(id)) * (0.5 + hash(id + 7.0) * 0.5);
+    }
+    // A bead of water resting on the pane, lit along its lower edge.
+    vec2 beads(vec2 uv, vec2 count, float amount) {
+      vec2 cell = uv * count;
+      vec2 id = floor(cell);
+      vec2 p = fract(cell) - 0.5 - (vec2(hash(id + 1.0), hash(id + 2.0)) - 0.5) * 0.5;
+      float r = 0.08 + hash(id + 4.0) * 0.14;
+      float body = smoothstep(r, r * 0.6, length(p)) * step(amount, hash(id));
+      return vec2(body, body * smoothstep(-r, r, -p.y + p.x * 0.4));
+    }
+    // Now and then a heavy drop runs down the glass, wandering, and leaves a wet trail.
+    float runs(vec2 uv) {
+      float columns = 16.0;
+      float column = floor(uv.x * columns);
+      float cycle = time * (0.05 + hash(vec2(column, 5.0)) * 0.05) + hash(vec2(column, 6.0));
+      float head = 1.25 - fract(cycle) * 1.6;
+      float wander = sin(uv.y * 23.0 + column) * 0.09 + sin(uv.y * 51.0) * 0.04;
+      float x = fract(uv.x * columns) - 0.5 - wander;
+      float drop = smoothstep(0.11, 0.03, length(vec2(x, (uv.y - head) * columns * 0.45)));
+      float above = uv.y - head;
+      float trail = smoothstep(0.035, 0.005, abs(x)) * step(0.0, above) * smoothstep(0.45, 0.0, above);
+      return (drop + trail * 0.45) * step(0.5, hash(vec2(column, floor(cycle))));
     }
     void main() {
-      vec2 uv = vUv + vec2(vUv.y * -0.04, 0.0);
-      float falling = streaks(uv, 90.0, 2.6) * 0.45 + streaks(uv, 160.0, 1.8) * 0.25;
-      // Drops resting on the glass.
-      vec2 cell = vUv * vec2(70.0, 38.0);
-      vec2 id = floor(cell);
-      float drop = smoothstep(0.22, 0.08, length(fract(cell) - 0.5)) * step(0.93, hash(id));
-      gl_FragColor = vec4(0.65, 0.8, 1.0, falling + drop * 0.35);
+      float air = falling(vUv, 70.0, 5.0, 2.4, 0.5) * 0.2
+                + falling(vUv + 0.37, 120.0, 8.0, 2.8, 0.45) * 0.14
+                + falling(vUv + 0.71, 200.0, 13.0, 3.4, 0.45) * 0.09;
+      vec2 small = beads(vUv, vec2(120.0, 63.0), 0.86);
+      vec2 big = beads(vUv + 0.13, vec2(46.0, 24.0), 0.9);
+      float shine = small.y * 0.35 + big.y * 0.55;
+      float alpha = air + (small.x + big.x) * 0.1 + shine + runs(vUv) * 0.28;
+      gl_FragColor = vec4(mix(vec3(0.6, 0.74, 0.98), vec3(0.88, 0.95, 1.0), shine), alpha);
     }
   `, false);
