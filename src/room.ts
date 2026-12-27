@@ -1,7 +1,7 @@
 import {
-  BackSide, BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight,
+  BackSide, BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, ExtrudeGeometry,
   Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, MeshStandardMaterialParameters,
-  Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, SphereGeometry, SRGBColorSpace, TextureLoader, TorusGeometry, WebGLRenderer,
+  Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, Shape, SphereGeometry, SRGBColorSpace, TextureLoader, TorusGeometry, WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as art from './textures';
@@ -143,18 +143,43 @@ function screenshot(material: MeshStandardMaterial, url: string, aspect: number)
   });
 }
 
-function mantle(scene: Scene, g: Group) {
-  const top = FLOOR + 1.36;
-  const items = [
-    ['cert-degree', 'B.S.', 'WEB DEVELOPMENT', -1.0],
-    ['cert-mobile', 'MOBILE', 'CERTIFICATE', -0.66],
-    ['cert-marketing', 'MARKETING', 'CERTIFICATE', 0.66],
-    ['awards', '★', 'AWARDS', 1.0],
+/** Three framed diplomas to the right of the fireplace: one wide above two small. */
+function diplomas(scene: Scene, g: Group) {
+  const frames = [
+    ['cert-degree', 'Bachelor of Science', 'Web Development', 'Bellevue University · 2023', 1.3, 0.76, 2.3, 0.62],
+    ['cert-mobile', 'Certificate', 'Mobile App Development', 'Wilmington University · 2020', 0.62, 0.48, 1.96, -0.08],
+    ['cert-marketing', 'Certificate', 'Digital Marketing', 'Wilmington University · 2020', 0.62, 0.48, 2.64, -0.08],
   ] as const;
-  for (const [id, title, subtitle, x] of items) {
-    const plaque = hotspot(scene, id, g, 0.3, 0.26, 0.04, x, top + 0.14, 0.25);
-    plaque.userData.onSurface = true;
-    picture(plaque, 0.26, 0.22, art.certificate(title, subtitle), 0, 0, 0.022);
+  for (const [id, title, field, school, w, h, x, y] of frames) {
+    const frame = hotspot(scene, id, g, w, h, 0.04, x, y);
+    box(frame, w - 0.05, h - 0.05, 0.01, black, 0, 0, 0.022);
+    picture(frame, w - 0.11, h - 0.11, art.diploma(title, field, school), 0, 0, 0.032);
+  }
+}
+
+/** A star trophy on the mantle. */
+function trophy(scene: Scene, g: Group) {
+  const top = FLOOR + 1.36;
+  const base = hotspot(scene, 'awards', g, 0.24, 0.05, 0.14, 0.85, top + 0.025, 0.25);
+  base.userData.onSurface = true;
+  box(base, 0.16, 0.04, 0.1, black, 0, 0.045);
+  box(base, 0.05, 0.06, 0.05, silver, 0, 0.09);
+  const outline = new Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? 0.07 : 0.17;
+    if (i) outline.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    else outline.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  const star = new ExtrudeGeometry(outline, { depth: 0.03, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2 });
+  star.translate(0, 0, -0.015);
+  mesh(base, star, silver, 0, 0.26);
+  // Neon core and sunburst behind it
+  mesh(base, new SphereGeometry(0.025, 16, 12), cyan, 0, 0.26, 0.03);
+  for (let i = 0; i < 5; i++) {
+    const ray = box(base, 0.008, 0.19, 0.008, cyan, 0, 0.26, -0.03);
+    ray.geometry.translate(0, 0.095, 0);
+    ray.rotation.z = Math.PI + (i * Math.PI * 2) / 5;
   }
 }
 
@@ -183,7 +208,8 @@ function fireplace(scene: Scene) {
     glow.intensity = 5 + Math.sin(time * 9) * 0.5 + Math.sin(time * 23) * 0.35;
   });
 
-  mantle(scene, g);
+  diplomas(scene, g);
+  trophy(scene, g);
 
   const frame = hotspot(scene, 'about', g, 0.95, 1.2, 0.06, 0, 0.65);
   picture(frame, 0.82, 1.07, art.portrait, 0, 0, 0.035);

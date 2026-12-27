@@ -163,17 +163,27 @@ export function plate(text: string): Draw {
   };
 }
 
-export function certificate(title: string, subtitle: string): Draw {
+export function diploma(title: string, field: string, school: string): Draw {
   return (ctx, w, h) => {
-    ctx.fillStyle = NAVY;
+    ctx.fillStyle = '#e6dfc8';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = SILVER;
+    ctx.strokeStyle = NAVY;
     ctx.lineWidth = 8;
-    ctx.strokeRect(16, 16, w - 32, h - 32);
-    ctx.lineWidth = 3;
-    fan(ctx, w / 2, h - 28, w * 0.18, 8);
-    label(ctx, title, w / 2, h * 0.3, w - 60, title.length < 3 ? 130 : 78);
-    label(ctx, subtitle, w / 2, h * 0.56, w - 60, 46, CYAN);
+    ctx.strokeRect(12, 12, w - 24, h - 24);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(26, 26, w - 52, h - 52);
+    label(ctx, title, w / 2, h * 0.22, w - 80, 38, NAVY);
+    label(ctx, field, w / 2, h * 0.45, w - 70, 50, NAVY);
+    label(ctx, school, w / 2, h * 0.64, w - 90, 26, NAVY);
+    // Seal
+    ctx.fillStyle = '#8f9ab8';
+    ctx.beginPath();
+    for (let i = 0; i < 32; i++) {
+      const a = (i * Math.PI) / 16;
+      const r = h * (i % 2 ? 0.07 : 0.09);
+      ctx.lineTo(w / 2 + Math.cos(a) * r, h * 0.82 + Math.sin(a) * r);
+    }
+    ctx.fill();
   };
 }
 

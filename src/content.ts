@@ -1,9 +1,12 @@
 import data from './hotspots.json';
+import { icon } from './icons';
 import projects from './projects.json';
 
 export interface Link {
   text: string;
   href: string;
+  icon?: string;
+  iconOnly?: boolean;
 }
 
 export interface Section {
@@ -53,16 +56,25 @@ function add<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K,
 }
 
 function addLinks(parent: HTMLElement, list: Link[] = []) {
-  if (!list.length) return;
-  const box = add(parent, 'div');
-  box.className = 'links';
-  for (const { text, href } of list) {
-    const a = add(box, 'a', text);
-    a.href = href;
-    // Web links open in a new tab, so the room stays where it was.
-    if (href.startsWith('https:')) {
-      a.target = '_blank';
-      a.rel = 'noopener';
+  // Contact lines sit one per row, with the icon-only social links in a row beneath.
+  for (const iconOnly of [false, true]) {
+    const group = list.filter((link) => !!link.iconOnly === iconOnly);
+    if (!group.length) continue;
+    const box = add(parent, 'div');
+    box.className = iconOnly ? 'links social' : group[0].icon ? 'links contact' : 'links';
+    for (const link of group) {
+      const a = add(box, 'a', iconOnly ? '' : link.text);
+      a.href = link.href;
+      if (link.icon) a.prepend(icon(link.icon));
+      if (iconOnly) {
+        a.setAttribute('aria-label', link.text);
+        a.title = link.text;
+      }
+      // Web links open in a new tab, so the room stays where it was.
+      if (link.href.startsWith('https:')) {
+        a.target = '_blank';
+        a.rel = 'noopener';
+      }
     }
   }
 }

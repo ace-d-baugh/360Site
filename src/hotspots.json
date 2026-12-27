@@ -270,35 +270,49 @@
     "links": [
       {
         "text": "ace@digitalelegance.com",
-        "href": "mailto:ace@digitalelegance.com"
+        "href": "mailto:ace@digitalelegance.com",
+        "icon": "email"
       },
       {
-        "text": "208-557-9223",
-        "href": "tel:+12085579223"
+        "text": "(208)-55-79-ACE",
+        "href": "tel:+12085579223",
+        "icon": "phone"
       },
       {
-        "text": "Instagram: @digitalelegance",
-        "href": "https://www.instagram.com/digitalelegance/"
+        "text": "Instagram",
+        "href": "https://www.instagram.com/digitalelegance/",
+        "icon": "instagram",
+        "iconOnly": true
       },
       {
         "text": "Facebook",
-        "href": "https://www.facebook.com/share/1f7kjQxP4g/"
+        "href": "https://www.facebook.com/share/1f7kjQxP4g/",
+        "icon": "facebook",
+        "iconOnly": true
       },
       {
         "text": "GitHub",
-        "href": "https://github.com/ace-d-baugh"
+        "href": "https://github.com/ace-d-baugh",
+        "icon": "github",
+        "iconOnly": true
       },
       {
         "text": "LinkedIn",
-        "href": "https://www.linkedin.com/in/ace-d-baugh/"
+        "href": "https://www.linkedin.com/in/ace-d-baugh/",
+        "icon": "linkedin",
+        "iconOnly": true
       },
       {
-        "text": "X: @acieffe",
-        "href": "https://x.com/acieffe"
+        "text": "X",
+        "href": "https://x.com/acieffe",
+        "icon": "x",
+        "iconOnly": true
       },
       {
-        "text": "Blog on Medium",
-        "href": "https://medium.com/@ace.d.baugh"
+        "text": "Medium blog",
+        "href": "https://medium.com/@ace.d.baugh",
+        "icon": "medium",
+        "iconOnly": true
       }
     ]
   }

@@ -57,7 +57,8 @@ A night-time Art Deco office with a cyberpunk twist. Candidate replacement for d
 | Nine frames | Featured projects |
 | Plate above the frames | All projects |
 | Portrait | Introduction, journey, values, hobbies |
-| Mantle plaques | Certificates and awards |
+| Diplomas beside the fireplace | Degree and certificates |
+| Star trophy on the mantle | Awards |
 | Bookshelf | Skills |
 | Display case | Resume PDF |
 | Phone | Contact details, socials, form |
