@@ -42,7 +42,8 @@
           "Travel: Exploring cultures and broadening perspective across the world."
         ]
       }
-    ]
+    ],
+    "portrait": "images/portrait.jpg"
   },
   {
     "id": "cert-degree",

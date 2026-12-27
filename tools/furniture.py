@@ -261,7 +261,7 @@ def chair():
         prism(parts, 'silver', ((0.062, z), (0.062, z + 0.02)), 8)
     slab(parts, 'silver', 0.62, 0.56, 0.40, 0.43, 0.2)
     slab(parts, 'neon', 0.56, 0.50, 0.394, 0.40, 0.17, bevel=0)
-    slab(parts, 'leather', 0.60, 0.54, 0.43, 0.53, 0.2, bevel=0.035)
+    slab(parts, 'leather', 0.60, 0.54, 0.43, 0.53, 0.2, bevel=0.012, steps=8)
     # Scalloped back: rounded channels that rise to the middle and wrap forwards
     for i in range(-3, 4):
         x, y = i * 0.092, 0.27 - abs(i) ** 2 * 0.014
@@ -277,8 +277,53 @@ def chair():
     save(parts, 'chair.glb')
 
 
-OUT.mkdir(parents=True, exist_ok=True)
-bookshelf()
-case()
-desk()
-chair()
+def chair_fan():
+    """Second chair option: a sunburst fan back over a pedestal seat, facing -Y."""
+    parts = reset()
+    for r, z0, z1, name in ((0.32, 0, 0.03, 'black'), (0.27, 0.03, 0.055, 'silver'), (0.2, 0.055, 0.09, 'lacquer')):
+        prism(parts, name, ((r, z0), (r, z1)), 8)
+    prism(parts, 'lacquer', ((0.09, 0.09), (0.06, 0.40)), 8)
+    prism(parts, 'neon', ((0.085, 0.13), (0.085, 0.145)), 8, bevel=0)
+    slab(parts, 'silver', 0.66, 0.56, 0.40, 0.425, 0.1)
+    slab(parts, 'leather', 0.62, 0.54, 0.425, 0.53, 0.1, bevel=0.012, steps=8)
+
+    centre, y = 0.86, 0.26
+
+    def wedge(name, a0, a1, r0, r1, depth, at=y):
+        bm = bmesh.new()
+        arc = [(r, a0 + (a1 - a0) * i / 4) for r, i in [(r1, i) for i in range(5)] + [(r0, i) for i in range(4, -1, -1)]]
+        front = [bm.verts.new((r * cos(a), at - depth / 2, centre + r * sin(a))) for r, a in arc]
+        back = [bm.verts.new((r * cos(a), at + depth / 2, centre + r * sin(a))) for r, a in arc]
+        bm.faces.new(front)
+        bm.faces.new(back[::-1])
+        for i in range(len(arc)):
+            j = (i + 1) % len(arc)
+            bm.faces.new((front[i], back[i], back[j], front[j]))
+        add(parts, name, bm, 0.006)
+
+    start, span = -0.12 * pi, 1.24 * pi
+    step = span / 9
+    for i in range(9):
+        a = start + i * step
+        outer = 0.56 if i % 2 == 0 else 0.51
+        wedge('leather', a + 0.012, a + step - 0.012, 0.13, outer, 0.08)
+        wedge('silver', a + 0.012, a + step - 0.012, outer, outer + 0.022, 0.095)
+        wedge('neon', a + step * 0.3, a + step * 0.7, outer + 0.034, outer + 0.044, 0.02)
+    wedge('silver', start, start + span, 0.09, 0.13, 0.1)
+    wedge('black', start, start + span, 0.02, 0.09, 0.085)
+    slab(parts, 'lacquer', 0.3, 0.08, 0.43, 0.82, 0.03, (0, y))
+    for side in (-1, 1):  # stepped waterfall arms
+        for i, (h, d) in enumerate(((0.74, 0.30), (0.67, 0.40), (0.60, 0.50))):
+            x = side * (0.33 + i * 0.035)
+            slab(parts, 'lacquer', 0.034, d, 0.30, h, 0.016, (x, 0.27 - d / 2))
+            slab(parts, 'silver', 0.036, d + 0.006, h, h + 0.016, 0.017, (x, 0.27 - d / 2))
+    save(parts, 'chair-fan.glb')
+
+
+if __name__ == '__main__':
+    OUT.mkdir(parents=True, exist_ok=True)
+    bookshelf()
+    case()
+    desk()
+    chair()
+    chair_fan()

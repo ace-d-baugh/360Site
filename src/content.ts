@@ -25,6 +25,7 @@ export interface Hotspot {
   images?: { src: string; alt: string }[];
   form?: boolean;
   cards?: boolean;
+  portrait?: string;
 }
 
 /** Path of a file in public/, wherever the site is served from. */
@@ -85,6 +86,12 @@ function addLinks(parent: HTMLElement, list: Link[] = []) {
 }
 
 export function renderContent(parent: HTMLElement, spot: Hotspot) {
+  if (spot.portrait) {
+    const img = add(parent, 'img');
+    img.className = 'portrait';
+    img.src = asset(spot.portrait);
+    img.alt = 'Portrait of Matthew Ace Baugh';
+  }
   const holder = spot.cards ? add(parent, 'div') : parent;
   if (spot.cards) holder.className = 'cards';
   for (const section of spot.sections ?? []) {

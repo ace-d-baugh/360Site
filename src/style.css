@@ -91,3 +91,5 @@ input:focus, textarea:focus { outline: none; border-color: var(--cyan); box-shad
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 #panel.wide { width: min(56rem, calc(100% - 28px)); }
+
+.portrait { display: block; width: min(220px, 60%); margin: 12px auto 0; border: 1px solid var(--silver); padding: 4px; }

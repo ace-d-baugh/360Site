@@ -168,19 +168,13 @@ function shell(scene: Scene) {
     box(g, ROOM.width, 0.012, 0.012, cyan, 0, CEILING - 0.24, 0.012);
   }
 
-  // Fluted corner columns with stepped capitals
+  // Corner pillars (tools/architecture.py)
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {
       const column = new Group();
-      column.position.set(x * (HALF - 0.22), 0, z * (HALF - 0.22));
+      column.position.set(x * (HALF - 0.23), 0, z * (HALF - 0.23));
       scene.add(column);
-      rod(column, 0.14, 0.14, ROOM.height, lacquer, 0, FLOOR + ROOM.height / 2);
-      for (let i = 0; i < 16; i++) {
-        const a = (i * Math.PI) / 8;
-        rod(column, 0.014, 0.014, ROOM.height - 0.6, silver, Math.cos(a) * 0.14, FLOOR + ROOM.height / 2, Math.sin(a) * 0.14);
-      }
-      for (const [y, up] of [[FLOOR, 1], [CEILING, -1]])
-        for (let i = 0; i < 3; i++) box(column, 0.44 - i * 0.06, 0.09, 0.44 - i * 0.06, i === 1 ? silver : lacquer, 0, y + up * (0.045 + i * 0.09), 0);
+      model(column, 'pillar', FLOOR, 0);
     }
 }
 
@@ -266,15 +260,7 @@ function trophy(scene: Scene, g: Group) {
 
 function fireplace(scene: Scene) {
   const g = wall(scene, 'east');
-  box(g, 2.4, 0.08, 0.8, black, 0, FLOOR + 0.04, 0.4);
-  for (const x of [-0.8, 0.8]) {
-    box(g, 0.45, 1.2, 0.4, lacquer, x, FLOOR + 0.68, 0.2);
-    for (const dx of [-0.12, 0, 0.12]) box(g, 0.035, 1.05, 0.03, silver, x + dx, FLOOR + 0.66, 0.41);
-  }
-  box(g, 2.05, 0.28, 0.4, lacquer, 0, FLOOR + 1.14, 0.2);
-  box(g, 2.3, 0.08, 0.5, silver, 0, FLOOR + 1.32, 0.25);
-  box(g, 1.15, 0.92, 0.02, black, 0, FLOOR + 0.54, 0.02);
-  for (const y of [0.13, 0.19]) box(g, 1, 0.04, 0.12, black, 0, FLOOR + y, 0.2);
+  model(g, 'fireplace', FLOOR, 0);
   const fire = flame(1.05, 0.8);
   fire.position.set(0, FLOOR + 0.6, 0.27);
   const back = flame(0.9, 0.65);
@@ -294,7 +280,8 @@ function fireplace(scene: Scene) {
 
   hang(g, 0.95, 1.2, 0, 0.65);
   const frame = hotspot(scene, 'about', g, 0.95, 1.2, 0.06, 0, 0.65);
-  picture(frame, 0.82, 1.07, art.portrait, 0, 0, 0.035);
+  const likeness = picture(frame, 0.82, 1.07, art.portrait, 0, 0, 0.035);
+  screenshot(likeness.material as MeshStandardMaterial, asset('images/portrait.jpg'), 0.82 / 1.07);
   ornament(frame, 0.95, 1.2);
 }
 
@@ -352,7 +339,7 @@ function study(scene: Scene) {
   const pool = new PointLight(0x8fe4ff, 0.18, 2.5);
   pool.position.set(0.55, top + 0.34, 1.3);
   g.add(pool);
-  model(g, 'chair', FLOOR, 0.72);
+  model(g, 'chair-fan', FLOOR, 0.66);
 }
 
 /** An unseen box that stands in as the hotspot for a model, before and after it loads. */
@@ -400,18 +387,10 @@ function model(parent: Object3D, name: string, y: number, z: number) {
 
 function westWall(scene: Scene) {
   const g = wall(scene, 'west');
-  // Door (local +x points south to north), leading to the fine art gallery
-  const x0 = 2.2;
-  const door = hotspot(scene, 'fineart', g, 1.1, 2.4, 0.05, x0, FLOOR + 1.2, 0.025, lacquer);
-  for (const x of [-0.6, 0.6]) box(door, 0.1, 2.5, 0.09, silver, x, 0.05, 0.02);
-  for (const [w, y] of [[1.3, 1.3], [0.9, 1.4], [0.5, 1.5]]) box(door, w, 0.1, 0.09, silver, 0, y, 0.02);
-  for (let i = -3; i <= 3; i++) {
-    const ray = box(door, 0.012, 0.75, 0.01, silver, 0, 0.4, 0.03);
-    ray.geometry.translate(0, 0.375, 0);
-    ray.rotation.z = i * 0.2;
-  }
-  rod(door, 0.035, 0.035, 0.25, silver, -0.4, -0.15, 0.075);
-  picture(door, 0.6, 0.15, art.plate('FINE ART'), 0, 0.18, 0.04);
+  // Door leading to the fine art gallery (tools/architecture.py)
+  const door = standIn(scene, 'fineart', g, 1.46, 2.82, 0.14, 2.2, FLOOR + 1.41, 0.07);
+  model(door, 'door', -1.41, -0.07);
+  picture(door, 0.62, 0.14, art.plate('FINE ART'), 0, 2.22 - 1.41, -0.012);
 
   // Bookshelf and résumé case, modelled in Blender (tools/furniture.py)
   const skills = standIn(scene, 'skills', g, 1.86, 2.55, 0.46, -2, FLOOR + 1.275, 0.23);
