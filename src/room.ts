@@ -89,7 +89,7 @@ function reflect(scene: Scene, floor: MeshStandardMaterial) {
 // Soft darkening where things meet the floor or wall, which anchors them.
 function shadows(scene: Scene) {
   for (const [w, d, x, z] of [
-    [2.1, 1, 0, 2.6], [0.7, 0.6, 0, 3.25], [0.55, 1.95, -3.78, 2], [0.7, 0.95, -3.55, 0], [0.9, 2.5, 3.6, 0],
+    [2.1, 1, 0, 2.6], [0.7, 0.6, 0, 3.25], [0.6, 2.1, -3.74, 2], [0.7, 0.95, -3.55, 0], [0.9, 2.5, 3.6, 0],
     [0.45, 0.45, 3.78, 3.78], [0.45, 0.45, -3.78, 3.78], [0.45, 0.45, 3.78, -3.78], [0.45, 0.45, -3.78, -3.78],
   ]) {
     const s = shadow(w, d, 0.25);
@@ -402,9 +402,12 @@ function westWall(scene: Scene) {
   picture(door, 0.62, 0.14, art.plate('FINE ART'), 0, 2.22 - 1.41, -0.012);
 
   // Bookshelf and résumé case, modelled in Blender (tools/furniture.py)
-  const skills = standIn(scene, 'skills', g, 1.86, 2.55, 0.46, -2, FLOOR + 1.275, 0.23);
-  model(skills, 'bookshelf', -1.275, -0.23);
-  picture(skills, 0.66, 0.11, art.plate('SKILLS'), 0, 2.18 - 1.275, 0.14);
+  const skills = standIn(scene, 'skills', g, 2.02, 3.0, 0.5, -2, FLOOR + 1.5, 0.25);
+  model(skills, 'bookshelf', -1.5, -0.25);
+  picture(skills, 0.62, 0.11, art.plate('SKILLS'), 0, 2.925 - 1.5, 0.155);
+  const reading = new PointLight(0xbfd4ff, 1.4, 2.8);
+  reading.position.set(-2, FLOOR + 2.1, 1.1);
+  g.add(reading);
 
   const stand = standIn(scene, 'resume', g, 0.92, 1.63, 0.62, 0, FLOOR + 0.815, 0.45);
   model(stand, 'case', -0.815, 0);

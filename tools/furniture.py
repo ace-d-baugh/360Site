@@ -73,82 +73,160 @@ def save(parts, filename):
 
 
 def bookshelf():
-    parts, rnd = reset(), Random(5)
-    # Back panel with a chevron inlay
-    box(parts, 'black', (1.56, 0.03, 2.0), (0, -0.015, 1.14))
-    for level in range(4):
-        z = 0.42 + level * 0.48
+    """A breakfront bookcase: open shelves over four cabinet doors. Its back is at y = 0."""
+    parts, rnd = reset(), Random(9)
+
+    def face(name, w, h, x, z, front, back=0.0, bevel=0.004):
+        box(parts, name, (w, front - back, h), (x, -(front + back) / 2, z), bevel)
+
+    def stud(x, z, front, size=0.062):
+        bm = bmesh.new()
+        r = size / 2
+        base = [bm.verts.new((x + dx * r, -front, z + dz * r)) for dx, dz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        tip = bm.verts.new((x, -front - size * 0.3, z))
+        for i in range(4):
+            bm.faces.new((base[i], base[(i + 1) % 4], tip))
+        bm.faces.new(base[::-1])
+        add(parts, 'silver', bm)
+
+    def trace(points, y, name='silver', w=0.005):
+        for (x0, z0), (x1, z1) in zip(points, points[1:]):
+            beam(parts, name, (x0, -y, z0), (x1, -y, z1), (w, 0.003), bevel=0)
+
+    posts = (-0.905, -0.385, 0.385, 0.905)
+    bays = ((-0.645, 0.43), (0.0, 0.68), (0.645, 0.43))  # centre and clear width
+    shelves = (0.95, 1.29, 1.62, 1.96, 2.30)
+
+    # Plinth and cabinet carcass
+    face('lacquer', 1.96, 0.075, 0, 0.0375, 0.50)
+    face('silver', 1.94, 0.012, 0, 0.081, 0.495)
+    face('lacquer', 1.88, 0.83, 0, 0.50, 0.44)
+    for x in posts:
+        face('lacquer', 0.1, 0.80, x, 0.485, 0.475, 0.40, 0.006)
+        for dx in (-0.022, 0, 0.022):
+            face('black', 0.008, 0.62, x + dx, 0.48, 0.479, 0.47, 0)
+        stud(x, 0.13, 0.475)
+        stud(x, 0.85, 0.475)
+
+    # Doors: upholstered panels with stepped silver borders and faceted handles
+    for x, w, handle in ((-0.645, 0.40, 1), (-0.168, 0.322, 1), (0.168, 0.322, -1), (0.645, 0.40, -1)):
+        face('lacquer', w, 0.70, x, 0.49, 0.455, 0.43)
+        hw, lo, hi, n = w / 2 - 0.045, 0.19, 0.79, 0.035
+        face('leather', hw * 2, hi - lo, x, (lo + hi) / 2, 0.459, 0.45, 0.002)
+        trace([(x - hw + n, lo), (x + hw - n, lo), (x + hw - n, lo + n), (x + hw, lo + n), (x + hw, hi - n),
+               (x + hw - n, hi - n), (x + hw - n, hi), (x - hw + n, hi), (x - hw + n, hi - n), (x - hw, hi - n),
+               (x - hw, lo + n), (x - hw + n, lo + n), (x - hw + n, lo)], 0.461, w=0.009)
+        trace([(x - hw * 0.5, hi - 0.05), (x, hi - 0.12), (x, hi - 0.2)], 0.461)
+        trace([(x + hw * 0.3, hi - 0.05), (x + hw * 0.55, hi - 0.1)], 0.461)
+        for cx in (x - hw, x + hw):
+            for cz in (lo, hi):
+                stud(cx, cz, 0.458, 0.042)
+        hx = x + handle * (w / 2 - 0.028)
+        prism(parts, 'silver', ((0.006, 0.43), (0.018, 0.46), (0.018, 0.55), (0.006, 0.58)), 6, (hx, -0.475))
+
+    # Counter ledge
+    face('silver', 1.96, 0.016, 0, 0.892, 0.50)
+    face('lacquer', 1.98, 0.042, 0, 0.921, 0.505)
+    face('silver', 1.96, 0.010, 0, 0.947, 0.50)
+    trace([(-0.09, 0.93), (-0.04, 0.93), (0, 0.905), (0.04, 0.93), (0.09, 0.93)], 0.508, w=0.007)
+
+    # Upper case: back with circuit traces, sides, fluted posts
+    face('black', 1.86, 1.72, 0, 1.80, 0.025)
+    for x in posts:
+        face('lacquer', 0.09, 1.70, x, 1.80, 0.375, 0.02, 0.006)
+        for dx in (-0.022, 0, 0.022):
+            face('silver' if dx == 0 else 'black', 0.007, 1.48, x + dx, 1.78, 0.379, 0.37, 0)
+        stud(x, 1.01, 0.375)
+        stud(x, 2.58, 0.375)
+    for cx, w in bays:
+        for z in shelves[:-1] + (shelves[-1],):
+            for side in (-1, 1):
+                for k in range(3):
+                    x = cx + side * (0.03 + k * w * 0.13)
+                    trace([(x, z + 0.02), (x, z + 0.11 + k * 0.03), (x + side * 0.05, z + 0.17 + k * 0.03), (x + side * 0.05, z + 0.3)], 0.028)
+        for z in shelves[1:]:
+            face('lacquer', w + 0.02, 0.028, cx, z - 0.014, 0.345, 0.02)
+            face('silver', w, 0.012, cx, z - 0.012, 0.353, 0.34, 0)
+        # Stepped corners at the head of each opening
         for side in (-1, 1):
-            for k in range(3):
-                box(parts, 'silver', (0.5, 0.008, 0.008), (side * 0.22, -0.032, z - k * 0.07), 0, side * 0.32)
-    # Stepped plinth
-    for i, (w, d) in enumerate(((1.86, 0.46), (1.78, 0.43), (1.70, 0.40))):
-        box(parts, 'silver' if i == 1 else 'lacquer', (w, d, 0.05), (0, -d / 2, 0.025 + i * 0.05))
-    # Fluted pilasters with stepped tops
+            for i, (sw, sh) in enumerate(((0.13, 0.035), (0.085, 0.07), (0.045, 0.11))):
+                face('lacquer', sw, sh, cx + side * (w / 2 - sw / 2), 2.65 - sh / 2, 0.36 - i * 0.002, 0.30, 0.002)
+            e = cx + side * w / 2
+            trace([(e - side * 0.175, 2.645), (e - side * 0.13, 2.645), (e - side * 0.13, 2.61), (e - side * 0.085, 2.61),
+                   (e - side * 0.085, 2.575), (e - side * 0.045, 2.575), (e - side * 0.045, 2.53)], 0.364, w=0.007)
+        face('neon', w - 0.3, 0.006, cx, 2.643, 0.30, 0.29, 0)
+
+    # Books, bookends and curios. Keys are (bay, shelf).
+    def books(x, width, floor, tall=0.27):
+        end = x + width
+        while x < end - 0.02:
+            w, h = rnd.uniform(0.028, 0.044), rnd.uniform(tall - 0.05, tall)
+            face(f'book{rnd.randrange(5)}', w, h, x + w / 2, floor + h / 2, 0.29, 0.07, 0.006)
+            for t in (0.14, 0.24, 0.8):
+                face('silver', w * 0.84, 0.007, x + w / 2, floor + h * t, 0.292, 0.288, 0)
+            x += w + 0.003
+
+    def stack(cx, floor, n):
+        for i in range(n):
+            w, z = 0.19 - i * 0.014, floor + 0.019 + i * 0.038
+            face(f'book{rnd.randrange(5)}', w, 0.035, cx, z, 0.29, 0.10, 0.006)
+            face('silver', 0.007, 0.028, cx - w * 0.32, z, 0.292, 0.288, 0)
+
+    def bookend(x, floor, side):
+        for i in range(3):
+            trace([(x + side * i * 0.022, floor), (x + side * i * 0.022, floor + 0.13 - i * 0.035),
+                   (x + side * (i * 0.022 + 0.035), floor + 0.095 - i * 0.035)], 0.2, w=0.012)
+        face('silver', 0.085, 0.012, x + side * 0.035, floor + 0.006, 0.24, 0.16)
+
+    def globe(x, floor, r):
+        at = (x, -0.2)
+        prism(parts, 'silver', ((r * 0.8, floor), (r * 0.3, floor + 0.022), (0.006, floor + 0.03), (0.006, floor + 0.055)), 12, at)
+        c = floor + 0.055 + r
+        prism(parts, 'glass', [(r * sin(pi * k / 8) + 0.002, c - r * cos(pi * k / 8)) for k in range(9)], 14, at, bevel=0)
+        for i in range(32):  # meridian ring
+            a, a2 = 2 * pi * i / 32, 2 * pi * (i + 1) / 32
+            q = r + 0.012
+            beam(parts, 'silver', (x + q * cos(a) * 0.8, -0.2, c + q * sin(a)), (x + q * cos(a2) * 0.8, -0.2, c + q * sin(a2)), (0.006, 0.006), bevel=0)
+
+    def tablet(x, floor):
+        face('silver', 0.13, 0.025, x, floor + 0.0125, 0.25, 0.17)
+        face('glass', 0.11, 0.16, x, floor + 0.105, 0.22, 0.20)
+        for i in range(6):
+            face('neon', 0.075 - (i % 3) * 0.012, 0.004, x, floor + 0.16 - i * 0.02, 0.222, 0.22, 0)
+
+    top, low, mid, high, under = shelves
+    books(-0.80, 0.19, under); bookend(-0.515, under, -1)
+    stack(-0.14, under, 3); globe(0.18, under, 0.062)
+    books(0.50, 0.19, under); bookend(0.71, under, 1)
+    stack(-0.73, high, 2); books(-0.60, 0.13, high); globe(-0.74, high + 0.076, 0.03)
+    books(-0.33, 0.13, high); bookend(-0.19, high, 1); globe(0.01, high, 0.038); tablet(0.20, high)
+    globe(0.52, high, 0.052); books(0.65, 0.17, high)
+    books(-0.84, 0.17, mid); tablet(-0.56, mid)
+    books(-0.33, 0.13, mid); globe(-0.06, mid, 0.034); bookend(0.11, mid, 1); books(0.17, 0.16, mid)
+    prism(parts, 'silver', ((0.028, mid), (0.028, mid + 0.09)), 8, (0.52, -0.2)); tablet(0.72, mid)
+    bookend(-0.80, low, 1); books(-0.69, 0.22, low)
+    bookend(-0.29, low, 1); stack(0.0, low, 1); tablet(0.0, low + 0.038); bookend(0.22, low, -1); books(0.23, 0.1, low)
+    stack(0.645, low, 3); prism(parts, 'silver', ((0.032, low + 0.114), (0.032, low + 0.17)), 8, (0.645, -0.2))
+    books(-0.84, 0.19, top); bookend(-0.62, top, 1)
+    books(-0.33, 0.17, top); globe(0.17, top, 0.07); stack(-0.04, top, 1)
+    globe(0.50, top, 0.035); books(0.60, 0.21, top)
+
+    # Cornice and stepped pediment
+    face('lacquer', 1.90, 0.12, 0, 2.71, 0.40)
+    face('silver', 1.92, 0.012, 0, 2.70, 0.41)
+    face('silver', 1.92, 0.012, 0, 2.745, 0.41)
+    face('lacquer', 1.96, 0.05, 0, 2.795, 0.43, bevel=0.01)
+    face('silver', 1.98, 0.014, 0, 2.827, 0.44)
+    face('lacquer', 2.02, 0.04, 0, 2.854, 0.455, bevel=0.012)
+    for x in posts:
+        face('lacquer', 0.11, 0.12, x, 2.71, 0.42)
+        stud(x, 2.71, 0.42, 0.07)
+    for w, z, h in ((1.30, 2.874, 0.07), (0.82, 2.944, 0.055)):
+        face('lacquer', w, h, 0, z + h / 2, 0.39, 0.30, 0.008)
+        face('silver', w + 0.02, 0.012, 0, z + h, 0.40, 0.30)
     for side in (-1, 1):
-        x = side * 0.82
-        box(parts, 'lacquer', (0.13, 0.40, 1.96), (x, -0.20, 1.13), 0.012)
-        for dx in (-0.035, 0, 0.035):
-            box(parts, 'silver', (0.016, 0.02, 1.82), (x + dx, -0.405, 1.13))
-        for i, w in enumerate((0.17, 0.13, 0.09)):
-            box(parts, 'silver' if i % 2 == 0 else 'lacquer', (w, 0.42 - i * 0.02, 0.05), (x, -0.20, 2.135 + i * 0.05))
-    # Shelves, each with a silver lip and a light strip beneath
-    for level in range(5):
-        z = 0.18 + level * 0.48
-        box(parts, 'lacquer', (1.52, 0.38, 0.035), (0, -0.19, z))
-        box(parts, 'silver', (1.52, 0.012, 0.018), (0, -0.386, z))
-        if level:
-            box(parts, 'neon', (1.46, 0.008, 0.006), (0, -0.34, z - 0.022), 0)
-    # Skyscraper crown and sunburst
-    for i, (w, h) in enumerate(((1.54, 0.12), (1.06, 0.11), (0.62, 0.09))):
-        z = 2.12 + sum((0.12, 0.11, 0.09)[:i])
-        box(parts, 'lacquer', (w, 0.36 - i * 0.04, h), (0, -0.18 + i * 0.01, z + h / 2), 0.01)
-        box(parts, 'silver', (w + 0.02, 0.37 - i * 0.04, 0.018), (0, -0.18 + i * 0.01, z + h))
-    for i in range(9):
-        a = pi * (i + 0.5) / 9
-        r = 0.2 if i % 2 == 0 else 0.15
-        box(parts, 'silver', (0.016, 0.016, r), (cos(a) * r / 2, -0.17, 2.45 + sin(a) * r / 2), 0, pi / 2 - a)
-    prism(parts, 'neon', ((0.02, 2.43), (0.045, 2.47), (0.02, 2.51)), 8, (0, -0.17))
-    # Books, leaving room for ornaments
-    ornaments = {(1, 2): 'globe', (3, 0): 'obelisk', (0, 1): 'cube', (2, 1): 'fan'}
-    for level in range(4):
-        floor = 0.18 + level * 0.48 + 0.0175
-        for bay in range(3):
-            start = -0.73 + bay * 0.49
-            kind = ornaments.get((level, bay))
-            if kind:
-                cx = start + 0.23
-                prism(parts, 'silver', ((0.09, floor), (0.07, floor + 0.025)), 8, (cx, -0.2))
-                if kind == 'globe':
-                    prism(parts, 'silver', ((0.012, floor + 0.025), (0.012, floor + 0.07)), 8, (cx, -0.2), bevel=0)
-                    prism(parts, 'glass', [(0.11 * sin(pi * k / 8) + 0.002, floor + 0.18 - 0.11 * cos(pi * k / 8))
-                                           for k in range(9)], 12, (cx, -0.2), bevel=0)
-                    for i in range(48):  # orbit ring
-                        a = 2 * pi * i / 48
-                        box(parts, 'neon', (0.02, 0.02, 0.006), (cx + 0.135 * cos(a), -0.2 + 0.135 * sin(a), floor + 0.18), 0)
-                elif kind == 'obelisk':
-                    prism(parts, 'black', ((0.05, floor + 0.025), (0.03, floor + 0.27), (0.002, floor + 0.33)), 4, (cx, -0.2))
-                    prism(parts, 'neon', ((0.052, floor + 0.05), (0.05, floor + 0.062)), 4, (cx, -0.2), bevel=0)
-                elif kind == 'cube':
-                    box(parts, 'glass', (0.14, 0.14, 0.14), (cx, -0.2, floor + 0.15), 0.01, pi / 4)
-                    box(parts, 'neon', (0.05, 0.05, 0.05), (cx, -0.2, floor + 0.15), 0, pi / 4)
-                else:
-                    for i in range(7):
-                        a = pi * (i + 0.5) / 7
-                        box(parts, 'silver', (0.03, 0.02, 0.19), (cx + cos(a) * 0.09, -0.2, floor + 0.025 + sin(a) * 0.09), 0.004, pi / 2 - a)
-                continue
-            x, end = start, start + 0.46
-            while x < end - 0.075:
-                w, h, d = rnd.uniform(0.032, 0.066), rnd.uniform(0.27, 0.40), rnd.uniform(0.22, 0.28)
-                name = f'book{rnd.randrange(5)}'
-                box(parts, name, (w, d, h), (x + w / 2, -0.04 - d / 2, floor + h / 2), 0.008)
-                for t in ((0.12, 0.84) if rnd.random() < 0.6 else (0.7,)):
-                    box(parts, 'silver', (w * 0.82, 0.004, 0.012), (x + w / 2, -0.04 - d - 0.001, floor + h * t), 0)
-                x += w + 0.004
-            # One book leans against the row
-            lean, h = 0.3, 0.3
-            box(parts, f'book{rnd.randrange(5)}', (0.04, 0.24, h),
-                (x + h * sin(lean) / 2 + 0.008, -0.16, floor + (h * cos(lean) + 0.04 * sin(lean)) / 2), 0.008, -lean)
+        trace([(side * 0.95, 2.89), (side * 0.70, 2.89), (side * 0.66, 2.925), (side * 0.45, 2.925)], 0.40, w=0.009)
+    trace([(-0.14, 2.775), (-0.05, 2.775), (0, 2.745), (0.05, 2.775), (0.14, 2.775)], 0.445, w=0.008)
     save(parts, 'bookshelf.glb')
 
 
