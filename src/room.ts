@@ -332,9 +332,8 @@ function study(scene: Scene) {
     spill.position.set(x, 0.3, 0.5);
     g.add(spill);
   }
-  for (const x of [-2.03, -0.68, 0.68, 2.03]) box(g, 0.06, 2.2, 0.08, silver, x, 0.35, 0.05);
-  for (const y of [-0.73, 1.43]) box(g, 4.14, 0.07, 0.1, silver, 0, y, 0.05);
-  for (const [w, y] of [[3, 1.5], [1.9, 1.57], [0.9, 1.64]]) box(g, w, 0.07, 0.08, lacquer, 0, y, 0.04);
+  // Frame (tools/architecture.py)
+  model(g, 'window', 0.35, 0);
 
   // Desk facing the middle of the room, local z being the distance from the south wall
   const top = FLOOR + 0.78;

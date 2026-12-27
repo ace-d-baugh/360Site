@@ -1,10 +1,10 @@
-"""Builds public/models/pillar.glb, fireplace.glb and door.glb. Run: pip install bpy && python tools/architecture.py
+"""Builds public/models/pillar.glb, fireplace.glb, door.glb and window.glb. Run: pip install bpy && python tools/architecture.py
 
 Each stands on its origin with its front towards -Y (+Z in glTF); the back of the fireplace and door is at y = 0.
 """
 from math import cos, pi, sin
 
-from furniture import OUT, add, bmesh, box, prism, reset, save
+from furniture import OUT, add, beam, bmesh, box, prism, reset, save
 
 
 def pillar():
@@ -119,7 +119,85 @@ def door():
     save(parts, 'door.glb')
 
 
+def window():
+    """The frame of a 4 x 2.1 window, with its origin at the middle of the glass."""
+    parts = reset()
+
+    def rect(name, w, h, x, z, y, bevel=0.004):
+        front(parts, name, (w, h), x, z, y, bevel)
+
+    # Nested, stepped surround
+    for i, (name, t, y) in enumerate((('silver', 0.025, 0.07), ('lacquer', 0.07, 0.10), ('silver', 0.022, 0.125))):
+        out = sum((0.025, 0.07, 0.022)[:i])
+        for side in (-1, 1):
+            rect(name, t, 2.1 + 2 * (out + t), side * (2.0 + out + t / 2), 0, y)
+            rect(name, 4.0 + 2 * out, t, 0, side * (1.05 + out + t / 2), y)
+
+    # Stepped corners cutting into the glass
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            for i, (w, h) in enumerate(((0.30, 0.05), (0.19, 0.11), (0.09, 0.19))):
+                rect('lacquer', w, h, sx * (2.0 - w / 2), sz * (1.05 - h / 2), 0.085 - i * 0.004, 0.002)
+            steps = ((0.30, 0.0), (0.30, 0.05), (0.19, 0.05), (0.19, 0.11), (0.09, 0.11), (0.09, 0.19), (0.0, 0.19))
+            for (ax, az), (bx, bz) in zip(steps, steps[1:]):
+                beam(parts, 'silver', (sx * (2.0 - ax), -0.09, sz * (1.05 - az)), (sx * (2.0 - bx), -0.09, sz * (1.05 - bz)),
+                     (0.014, 0.012), bevel=0)
+
+    # Slim mullions and a high transom, with a diamond where they cross
+    for x in (-0.68, 0.68):
+        rect('lacquer', 0.07, 2.1, x, 0, 0.075)
+        for dx in (-0.035, 0.035):
+            rect('silver', 0.012, 2.1, x + dx, 0, 0.09, 0.002)
+    rect('lacquer', 4.0, 0.035, 0, 0.66, 0.07)
+    for dz in (-0.02, 0.02):
+        rect('silver', 4.0, 0.01, 0, 0.66 + dz, 0.082, 0.002)
+    for x in (-0.68, 0.68):
+        box(parts, 'silver', (0.09, 0.03, 0.09), (x, -0.095, 0.66), 0.006, pi / 4)
+        box(parts, 'neon', (0.028, 0.008, 0.028), (x, -0.114, 0.66), 0.002, pi / 4)
+    # Shallow chevrons in the upper lights
+    for cx, half in ((-1.34, 0.6), (0.0, 0.6), (1.34, 0.6)):
+        for rise, drop in ((0.0, 0.2), (0.07, 0.2)):
+            for side in (-1, 1):
+                beam(parts, 'silver', (cx + side * half, -0.06, 0.79 + rise), (cx, -0.06, 0.79 + drop + rise), (0.012, 0.01), bevel=0)
+
+    # Pilasters
+    for side in (-1, 1):
+        x = side * 2.24
+        rect('lacquer', 0.17, 2.36, x, -0.02, 0.09, 0.01)
+        for dx in (-0.045, 0, 0.045):
+            rect('silver', 0.016, 2.06, x + dx, -0.04, 0.105, 0.002)
+        for z, way in ((1.19, 1), (-1.19, -1)):
+            for i, w in enumerate((0.23, 0.18, 0.12)):
+                rect('silver' if i != 1 else 'black', w, 0.04, x, z + way * i * 0.04, 0.13 - i * 0.01)
+        rect('neon', 0.008, 1.9, side * 2.15, -0.02, 0.095, 0)
+
+    # Deep sill over a fluted apron
+    rect('silver', 4.58, 0.022, 0, -1.185, 0.17)
+    rect('black', 4.66, 0.05, 0, -1.221, 0.19, 0.012)
+    rect('silver', 4.54, 0.018, 0, -1.255, 0.16)
+    rect('lacquer', 4.3, 0.12, 0, -1.324, 0.07)
+    for i in range(-50, 51):
+        if abs(i) > 4:
+            rect('silver', 0.012, 0.085, i * 0.041, -1.322, 0.082, 0.002)
+    box(parts, 'silver', (0.13, 0.02, 0.13), (0, -0.085, -1.324), 0.01, pi / 4)
+    box(parts, 'neon', (0.04, 0.008, 0.04), (0, -0.098, -1.324), 0.003, pi / 4)
+
+    # Header with a stepped keystone
+    rect('lacquer', 4.66, 0.1, 0, 1.23, 0.11, 0.01)
+    for z in (1.178, 1.282):
+        rect('silver', 4.68, 0.014, 0, z, 0.125)
+    rect('neon', 3.8, 0.007, 0, 1.23, 0.117, 0)
+    for i, (w, h) in enumerate(((1.5, 0.07), (1.0, 0.065), (0.52, 0.06))):
+        z = 1.29 + sum((0.07, 0.065, 0.06)[:i])
+        rect('lacquer', w, h, 0, z + h / 2, 0.10 - i * 0.008)
+        rect('silver', w + 0.03, 0.014, 0, z + h, 0.115 - i * 0.008)
+    box(parts, 'silver', (0.11, 0.02, 0.11), (0, -0.13, 1.25), 0.01, pi / 4)
+    box(parts, 'neon', (0.034, 0.008, 0.034), (0, -0.142, 1.25), 0.002, pi / 4)
+    save(parts, 'window.glb')
+
+
 OUT.mkdir(parents=True, exist_ok=True)
+window()
 pillar()
 fireplace()
 door()
