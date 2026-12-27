@@ -332,15 +332,35 @@ export const skyline: Draw = (ctx, w, h) => {
       }
       const [crownX, crownY, crownW] = tiers[tiers.length - 1];
       const middle = crownX + crownW / 2;
-      if (next() > 0.55) {
+      // Most roofs stay flat; the rest differ from one another.
+      const roof = next();
+      ctx.fillStyle = layer.body;
+      const shape = (points: number[]) => {
+        ctx.beginPath();
+        for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+        ctx.fill();
+      };
+      const half = crownW / 2;
+      if (roof < 0.14) {
         ctx.fillStyle = layer.edge;
-        ctx.fillRect(middle - 2, crownY - 60, 4, 60);
-        bloom(middle, crownY - 62, 16, '#ff4d6d', layer.glow);
-      } else if (next() > 0.5) {
-        ctx.strokeStyle = next() > 0.5 ? CYAN : '#ffd98a';
-        ctx.globalAlpha = layer.glow;
-        ctx.lineWidth = 2;
-        fan(ctx, middle, crownY, crownW * 0.45, 7);
+        ctx.fillRect(middle - 1.5, crownY - 30 - next() * 55, 3, 85);
+        ctx.fillRect(middle - 1.5, crownY - 30, 3, 30);
+        bloom(middle, crownY - 34, 14, '#ff4d6d', layer.glow);
+      } else if (roof < 0.24) {
+        shape([crownX, crownY, middle, crownY - 25 - next() * 45, crownX + crownW, crownY]);
+      } else if (roof < 0.34) {
+        shape([crownX, crownY, crownX, crownY - 20 - next() * 35, crownX + crownW, crownY]);
+      } else if (roof < 0.4) {
+        // Water tank on legs
+        const tank = Math.min(half, 22);
+        ctx.fillRect(middle - tank * 0.7, crownY - 16, 3, 16);
+        ctx.fillRect(middle + tank * 0.7 - 3, crownY - 16, 3, 16);
+        ctx.fillRect(middle - tank, crownY - 40, tank * 2, 25);
+        shape([middle - tank, crownY - 40, middle, crownY - 54, middle + tank, crownY - 40]);
+      } else if (roof < 0.46) {
+        ctx.fillStyle = pick([CYAN, MAGENTA, '#ffd98a']);
+        ctx.globalAlpha = layer.glow * 0.7;
+        ctx.fillRect(crownX + 6, crownY + 7, crownW - 12, 3);
         ctx.globalAlpha = 1;
       }
       // Windows in columns; whole floors and stacks light together
@@ -348,8 +368,8 @@ export const skyline: Draw = (ctx, w, h) => {
       const tint = pick(['#ffd98a', '#ffd98a', '#8fe4ff', '#c7d8ff']);
       for (let wx = x + c * 0.7; wx < x + bw - c; wx += c) {
         const column = next();
-        const roof = tiers.filter(([tx, , tw]) => wx >= tx + 2 && wx <= tx + tw - c * 0.6).reduce((m, t) => Math.min(m, t[1]), h);
-        for (let wy = roof + c; wy < h; wy += c * 1.35) {
+        const top = tiers.filter(([tx, , tw]) => wx >= tx + 2 && wx <= tx + tw - c * 0.6).reduce((m, t) => Math.min(m, t[1]), h);
+        for (let wy = top + c; wy < h; wy += c * 1.35) {
           if (next() > layer.lit * (column > 0.8 ? 3.5 : 1)) continue;
           ctx.globalAlpha = layer.glow * (0.45 + next() * 0.55);
           ctx.fillStyle = next() > 0.95 ? MAGENTA : tint;
