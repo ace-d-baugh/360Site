@@ -4,6 +4,7 @@ import {
   Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, Shape, SphereGeometry, SRGBColorSpace, TextureLoader, TorusGeometry, WebGLRenderer,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as art from './textures';
 import { asset, featured } from './content';
@@ -99,6 +100,41 @@ function shadows(scene: Scene) {
   }
 }
 
+/** Art Deco trim: a second rail, stepped corners, a fan crest and a stepped drop. */
+function ornament(frame: Object3D, w: number, h: number) {
+  const x = w / 2 + 0.032;
+  const y = h / 2 + 0.032;
+  for (const side of [-1, 1]) {
+    box(frame, w - 0.08, 0.012, 0.02, silver, 0, side * y, 0);
+    box(frame, 0.012, h - 0.08, 0.02, silver, side * x, 0, 0);
+    // Fluted blocks halfway up each side
+    for (const [dy, len] of [[-0.03, 0.035], [0, 0.055], [0.03, 0.035]]) box(frame, len, 0.014, 0.03, silver, side * x, dy, 0.012);
+    for (const up of [-1, 1]) {
+      const cx = side * (w / 2);
+      const cy = up * (h / 2);
+      box(frame, 0.12, 0.05, 0.035, silver, cx - side * 0.01, cy + up * 0.008, 0.012);
+      box(frame, 0.05, 0.12, 0.035, silver, cx + side * 0.008, cy - up * 0.01, 0.012);
+      box(frame, 0.07, 0.07, 0.05, lacquer, cx, cy, 0.012);
+      const gem = box(frame, 0.032, 0.032, 0.022, silver, cx, cy, 0.042);
+      gem.rotation.z = Math.PI / 4;
+    }
+  }
+  const base = y + 0.004;
+  for (let i = 0; i <= 8; i++) {
+    const a = (i * Math.PI) / 8;
+    const len = i % 2 ? 0.075 : 0.11;
+    const ray = box(frame, len, 0.011, 0.014, silver, 0, base, 0.008);
+    ray.geometry.translate(len / 2, 0, 0);
+    // Flatten the fan so it fits between rows.
+    const sin = Math.sin(a) * 0.62;
+    ray.rotation.z = Math.atan2(sin, Math.cos(a));
+    ray.scale.x = Math.hypot(Math.cos(a), sin);
+  }
+  const hub = mesh(frame, new CircleGeometry(0.022, 16, 0, Math.PI), cyan, 0, base, 0.022);
+  hub.raycast = () => {};
+  for (const [i, len] of [0.26, 0.17, 0.08].entries()) box(frame, len, 0.011, 0.022, silver, 0, -base - 0.004 - i * 0.012, 0);
+}
+
 /** A drop shadow on the wall behind a hanging. */
 function hang(on: Group, w: number, h: number, x: number, y: number) {
   const s = shadow(w, h, 0.12, 0.7);
@@ -147,18 +183,17 @@ function portfolio(scene: Scene) {
   for (let row = 0; row < 3; row++)
     for (let col = 0; col < 3; col++) {
       const n = row * 3 + col + 1;
-      hang(g, 1.24, 0.79, (col - 1) * 1.6, 1 - row);
-      const frame = hotspot(scene, `project-0${n}`, g, 1.24, 0.79, 0.05, (col - 1) * 1.6, 1 - row);
+      const y = 1.04 - row * 0.97;
+      hang(g, 1.24, 0.79, (col - 1) * 1.6, y);
+      const frame = hotspot(scene, `project-0${n}`, g, 1.24, 0.79, 0.05, (col - 1) * 1.6, y);
       box(frame, 1.16, 0.71, 0.012, black, 0, 0, 0.028);
       const shot = picture(frame, 1.1, 0.65, art.projectArt(featured[n - 1].title), 0, 0, 0.04);
       if (featured[n - 1].image) screenshot(shot.material as MeshStandardMaterial, asset(featured[n - 1].image), 1.1 / 0.65);
-      // Stepped corners
-      for (const x of [-1, 1])
-        for (const y of [-1, 1]) box(frame, 0.12, 0.12, 0.03, silver, x * 0.6, y * 0.375, 0.02);
+      ornament(frame, 1.24, 0.79);
     }
 
   // Plate under the cornice that lists every project
-  const plate = hotspot(scene, 'projects', g, 1, 0.2, 0.04, 0, 1.58);
+  const plate = hotspot(scene, 'projects', g, 1, 0.2, 0.04, 0, 1.67);
   picture(plate, 0.94, 0.15, art.plate('VIEW ALL PROJECTS'), 0, 0, 0.025);
 }
 
@@ -184,15 +219,16 @@ function screenshot(material: MeshStandardMaterial, url: string, aspect: number)
 /** Three framed diplomas to the right of the fireplace: one wide above two small. */
 function diplomas(scene: Scene, g: Group) {
   const frames = [
-    ['cert-degree', 'Bachelor of Science', 'Web Development', 'Bellevue University · 2023', 1.3, 0.76, 2.3, 0.62],
-    ['cert-mobile', 'Certificate', 'Mobile App Development', 'Wilmington University · 2020', 0.62, 0.48, 1.96, -0.08],
-    ['cert-marketing', 'Certificate', 'Digital Marketing', 'Wilmington University · 2020', 0.62, 0.48, 2.64, -0.08],
+    ['cert-degree', 'Bachelor of Science', 'Web Development', 'Bellevue University · 2023', 1.3, 0.76, 2.3, 0.66],
+    ['cert-mobile', 'Certificate', 'Mobile App Development', 'Wilmington University · 2020', 0.62, 0.48, 1.93, -0.1],
+    ['cert-marketing', 'Certificate', 'Digital Marketing', 'Wilmington University · 2020', 0.62, 0.48, 2.67, -0.1],
   ] as const;
   for (const [id, title, field, school, w, h, x, y] of frames) {
     hang(g, w, h, x, y);
     const frame = hotspot(scene, id, g, w, h, 0.04, x, y);
     box(frame, w - 0.05, h - 0.05, 0.01, black, 0, 0, 0.022);
     picture(frame, w - 0.11, h - 0.11, art.diploma(title, field, school), 0, 0, 0.032);
+    ornament(frame, w, h);
   }
 }
 
@@ -253,7 +289,7 @@ function fireplace(scene: Scene) {
   hang(g, 0.95, 1.2, 0, 0.65);
   const frame = hotspot(scene, 'about', g, 0.95, 1.2, 0.06, 0, 0.65);
   picture(frame, 0.82, 1.07, art.portrait, 0, 0, 0.035);
-  for (const [w, y] of [[0.7, 0.64], [0.42, 0.69], [0.18, 0.74]]) box(frame, w, 0.05, 0.05, silver, 0, y, 0);
+  ornament(frame, 0.95, 1.2);
 }
 
 function phone(scene: Scene, desk: Group, x: number, y: number, z: number) {
@@ -376,6 +412,27 @@ function westWall(scene: Scene) {
   for (const x of [-0.4, 0.4]) box(stand, 0.02, 0.02, 0.5, silver, x, 0.54, 0);
 }
 
+// Modelled in Blender (tools/chandelier.py). An unseen volume stands in for it as the hotspot, so it
+// can be picked and highlighted before the model has loaded.
+function chandelier(scene: Scene) {
+  const hub = mesh(scene, new CylinderGeometry(0.8, 0.55, 0.8, 24), standard({ visible: false }), 0, CEILING - 0.42);
+  hub.name = 'trusted';
+  hub.userData.discAt = CEILING - 0.02;
+
+  const crystal = standard({ color: 0x8fa6d8, emissive: 0x1c2a58, metalness: 0.4, roughness: 0.4, flatShading: true });
+  crystal.userData.rest = 0x1c2a58;
+  const chrome = standard({ color: 0xc8d0e0, metalness: 0.95, roughness: 0.28, flatShading: true });
+  const materials: Record<string, MeshStandardMaterial | MeshBasicMaterial> = { silver: chrome, crystal, neon: new MeshBasicMaterial({ color: art.CYAN }) };
+
+  new GLTFLoader().load(asset('models/chandelier.glb'), ({ scene: model }) => {
+    model.position.y = 0.42;
+    model.traverse((part) => {
+      if (part instanceof Mesh) part.material = materials[(part.material as MeshStandardMaterial).name];
+    });
+    hub.add(model);
+  });
+}
+
 function ceilingAndFloor(scene: Scene) {
   const inlay = art.texture(1024, 1024, art.medallion);
   const disc = mesh(scene, new CircleGeometry(1.5, 64), standard({ map: inlay, emissiveMap: inlay, emissive: 0x555555, roughness: 0.5, metalness: 0.4 }), 0, FLOOR + 0.008);
@@ -383,26 +440,7 @@ function ceilingAndFloor(scene: Scene) {
   disc.name = 'testimonials';
   disc.userData.discAt = FLOOR + 0.004;
 
-  const lit = standard({ color: 0x55668c, emissive: 0x3f5288, roughness: 0.8 });
-  const parts: Mesh[] = [rod(scene, 0.03, 0.03, 0.3, silver, 0, CEILING - 0.15)];
-  [[0.8, 0.3], [0.55, 0.4], [0.3, 0.5]].forEach(([radius, drop]) => {
-    const ring = mesh(scene, new TorusGeometry(radius, 0.025, 8, 48), silver, 0, CEILING - drop);
-    ring.rotation.x = Math.PI / 2;
-    parts.push(ring);
-    const count = Math.round(radius * 36);
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const prism = box(scene, 0.035, 0.18, 0.012, lit, Math.cos(a) * radius, CEILING - drop - 0.09, Math.sin(a) * radius);
-      prism.rotation.y = -a + Math.PI / 2;
-      parts.push(prism);
-    }
-  });
-  const hub = mesh(scene, new SphereGeometry(0.09, 24, 16), lit.clone(), 0, CEILING - 0.62);
-  hub.name = 'trusted';
-  hub.userData.discAt = CEILING - 0.03;
-  hub.userData.glow = lit.emissive.getHex();
-  hub.updateMatrixWorld();
-  for (const part of parts) hub.attach(part);
+  chandelier(scene);
   for (let i = 0; i < 16; i++) {
     const long = i % 2 === 0;
     const ray = box(scene, 0.035, 0.012, long ? 1.1 : 0.7, silver, 0, CEILING - 0.01);
@@ -427,7 +465,7 @@ export function buildRoom(renderer: WebGLRenderer) {
   const key = new DirectionalLight(0x8090ff, 0.35);
   key.position.set(1, 2, 1.5);
   const lamp = new PointLight(0xc8d4ff, 4, 12);
-  lamp.position.set(0, CEILING - 1, 0);
+  lamp.position.set(0, CEILING - 1.5, 0);
   scene.add(new HemisphereLight(0x6070c0, 0x101030, 0.7), key, lamp);
 
   return scene;
