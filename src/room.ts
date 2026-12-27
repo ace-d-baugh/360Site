@@ -1,7 +1,7 @@
 import {
-  BackSide, BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, ExtrudeGeometry,
+  AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry,
   Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, MeshStandardMaterialParameters,
-  Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, Shape, SphereGeometry, SRGBColorSpace, TextureLoader, TorusGeometry, WebGLRenderer,
+  Object3D, PlaneGeometry, PMREMGenerator, PointLight, Scene, Shape, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, TorusGeometry, WebGLRenderer,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -310,6 +310,40 @@ function phone(scene: Scene, desk: Group, x: number, y: number, z: number) {
   scene.attach(g);
 }
 
+/** A wireless keyboard and mouse, with a hologram of the code in place of a monitor. */
+function workstation(desk: Group, top: number) {
+  const surface = top + 0.03;
+  const shell = standard({ color: 0x8c96ae, roughness: 0.4, metalness: 0.8 });
+  box(desk, 0.46, 0.018, 0.16, shell, -0.05, surface + 0.009, 1.22);
+  const keys = new Mesh(new PlaneGeometry(0.44, 0.145), new MeshBasicMaterial({ map: art.texture(512, 168, art.keyboard) }));
+  keys.rotation.set(-Math.PI / 2, 0, Math.PI);
+  keys.position.set(-0.05, surface + 0.019, 1.22);
+  desk.add(keys);
+  const mouse = mesh(desk, new SphereGeometry(0.038, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), shell, 0.3, surface, 1.23);
+  mouse.scale.set(0.85, 0.75, 1.4);
+  box(desk, 0.004, 0.004, 0.03, new MeshBasicMaterial({ color: art.CYAN }), 0.3, surface + 0.028, 1.2);
+
+  // Emitter bar and the beam that rises from it
+  box(desk, 0.4, 0.016, 0.035, shell, 0, surface + 0.008, 1.42);
+  box(desk, 0.36, 0.004, 0.012, new MeshBasicMaterial({ color: art.CYAN }), 0, surface + 0.018, 1.42);
+  const projection = (map: Texture, opacity: number) =>
+    new MeshBasicMaterial({ map, transparent: true, opacity, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
+  const screen = new Mesh(new PlaneGeometry(0.92, 0.54), projection(art.texture(1024, 600, art.code), 0.95));
+  screen.position.set(0, surface + 0.37, 1.42);
+  // Dims what is behind the text, so the chair does not show through too strongly.
+  const backing = new Mesh(screen.geometry, new MeshBasicMaterial({ color: 0x020a18, transparent: true, opacity: 0.7, depthWrite: false, side: DoubleSide }));
+  backing.position.z = -0.002;
+  screen.add(backing);
+  backing.renderOrder = -1;
+  const fanOut = new Mesh(new PlaneGeometry(0.92, 0.08), projection(art.texture(64, 64, art.beam), 0.5));
+  fanOut.position.set(0, surface + 0.06, 1.42);
+  desk.add(screen, fanOut);
+  animations.push((time) => {
+    screen.position.y = surface + 0.37 + Math.sin(time * 0.9) * 0.008;
+    screen.material.opacity = 0.92 + Math.sin(time * 13) * 0.025 + Math.sin(time * 2.1) * 0.035;
+  });
+}
+
 function study(scene: Scene) {
   const g = wall(scene, 'south');
   (picture(g, 4, 2.1, art.skyline, 0, 0.35, 0.02).material as MeshStandardMaterial).emissive.setHex(0xaaaaaa);
@@ -330,16 +364,17 @@ function study(scene: Scene) {
   // Desk facing the middle of the room, local z being the distance from the south wall
   const top = FLOOR + 0.78;
   model(g, 'desk', FLOOR, 1.4);
-  phone(scene, g, -0.45, top + 0.03, 1.45);
+  phone(scene, g, -0.72, top + 0.03, 1.42);
   // Lamp
-  rod(g, 0.09, 0.11, 0.03, silver, 0.55, top + 0.045, 1.3);
-  rod(g, 0.012, 0.012, 0.32, silver, 0.55, top + 0.2, 1.3);
-  const shade = mesh(g, new CylinderGeometry(0.08, 0.08, 0.34, 20, 1, false, 0, Math.PI), standard({ color: 0x1f9fc4, emissive: 0x0c4a5e }), 0.55, top + 0.37, 1.3);
+  rod(g, 0.09, 0.11, 0.03, silver, 0.72, top + 0.045, 1.34);
+  rod(g, 0.012, 0.012, 0.32, silver, 0.72, top + 0.2, 1.34);
+  const shade = mesh(g, new CylinderGeometry(0.08, 0.08, 0.34, 20, 1, false, 0, Math.PI), standard({ color: 0x1f9fc4, emissive: 0x0c4a5e }), 0.72, top + 0.37, 1.34);
   shade.rotation.z = Math.PI / 2;
   const pool = new PointLight(0x8fe4ff, 0.18, 2.5);
-  pool.position.set(0.55, top + 0.34, 1.3);
+  pool.position.set(0.72, top + 0.34, 1.34);
   g.add(pool);
-  model(g, 'chair-fan', FLOOR, 0.66);
+  model(g, 'chair', FLOOR, 0.66);
+  workstation(g, top);
 }
 
 /** An unseen box that stands in as the hotspot for a model, before and after it loads. */
@@ -360,7 +395,8 @@ function model(parent: Object3D, name: string, y: number, z: number) {
     lacquer: body,
     silver: standard({ color: 0xc0c8d8, metalness: 0.9, roughness: 0.38, flatShading: true }),
     black,
-    leather: standard({ color: 0x23307a, roughness: 0.48, metalness: 0.15 }),
+    wood: standard({ color: 0x2e1710, roughness: 0.4, metalness: 0.15 }),
+    leather: standard({ color: 0x1c2b5c, roughness: 0.48, metalness: 0.15 }),
     neon: new MeshBasicMaterial({ color: art.CYAN }),
     glass: standard({ color: 0x9fdcff, transparent: true, opacity: 0.13, roughness: 0.3, metalness: 0.4, depthWrite: false }),
     book0: spine(0x24398c),

@@ -154,6 +154,75 @@ export const floorCircuit: Draw = (ctx, w) => {
   });
 };
 
+export const keyboard: Draw = (ctx, w, h) => {
+  ctx.fillStyle = '#0a0f24';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#4fb8d8';
+  const rows = [14, 13, 12, 11];
+  rows.forEach((n, row) => {
+    for (let i = 0; i < n; i++) ctx.fillRect(8 + i * ((w - 16) / n), 8 + row * 31, (w - 16) / n - 6, 25);
+  });
+  for (const [x, width] of [[8, 60], [74, 60], [140, 232], [378, 60], [444, 60]]) ctx.fillRect(x, 132, width - 6, 27);
+};
+
+export const beam: Draw = (ctx, w, h) => {
+  // Narrow at the emitter, spreading to the width of the screen.
+  const fade = ctx.createLinearGradient(0, h, 0, 0);
+  fade.addColorStop(0, 'rgba(53, 214, 255, 0.9)');
+  fade.addColorStop(1, 'rgba(53, 214, 255, 0)');
+  ctx.fillStyle = fade;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.25, h);
+  ctx.lineTo(w * 0.75, h);
+  ctx.lineTo(w, 0);
+  ctx.lineTo(0, 0);
+  ctx.fill();
+};
+
+/** An editor window, drawn for additive blending: black is see-through. */
+export const code: Draw = (ctx, w, h) => {
+  ctx.fillStyle = '#05162a';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = CYAN;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(6, 6, w - 12, h - 12);
+  ctx.fillStyle = '#0b3550';
+  ctx.fillRect(8, 8, w - 16, 58);
+  ctx.textBaseline = 'middle';
+  ctx.font = '28px monospace';
+  ctx.fillStyle = '#bff3ff';
+  ctx.fillText('MyShiftX  /  src/ShiftBoard.tsx', 30, 38);
+  const [key, name, text, plain, dim] = ['#ff6fd0', '#5fe3ff', '#ffd27a', '#d5e6ff', '#5d86a8'];
+  const lines: [string, string][][] = [
+    [[key, 'import '], [plain, '{ useShifts } '], [key, 'from '], [text, "'./hooks'"]],
+    [],
+    [[key, 'export function '], [name, 'ShiftBoard'], [plain, '({ team }) {']],
+    [[key, '  const '], [plain, '{ open, claim } = '], [name, 'useShifts'], [plain, '(team)']],
+    [],
+    [[dim, '  // swap shifts without the group chat']],
+    [[key, '  return '], [plain, 'open.'], [name, 'map'], [plain, '((shift) => (']],
+    [[plain, '    <'], [name, 'ShiftCard']],
+    [[plain, '      key={shift.id}']],
+    [[plain, '      onClaim={() => '], [name, 'claim'], [plain, '(shift.id)}']],
+    [[plain, '    />']],
+    [[plain, '  ))']],
+    [[plain, '}']],
+  ];
+  lines.forEach((parts, i) => {
+    const y = 98 + i * 37;
+    ctx.fillStyle = dim;
+    ctx.fillText(String(i + 1).padStart(2), 28, y);
+    let x = 100;
+    for (const [color, part] of parts) {
+      ctx.fillStyle = color;
+      ctx.fillText(part, x, y);
+      x += ctx.measureText(part).width;
+    }
+  });
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  for (let y = 0; y < h; y += 5) ctx.fillRect(0, y, w, 2);
+};
+
 export const medallion: Draw = (ctx, w) => {
   const c = w / 2;
   ctx.save();

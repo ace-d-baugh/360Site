@@ -8,9 +8,10 @@ from random import Random
 
 import bpy
 import bmesh
+from mathutils import Vector
 
 OUT = Path(__file__).resolve().parent.parent / 'public/models'
-NAMES = ['lacquer', 'silver', 'black', 'neon', 'glass', 'leather', 'book0', 'book1', 'book2', 'book3', 'book4']
+NAMES = ['lacquer', 'silver', 'black', 'neon', 'glass', 'leather', 'wood', 'book0', 'book1', 'book2', 'book3', 'book4']
 
 
 def reset():
@@ -252,72 +253,117 @@ def desk():
     save(parts, 'desk.glb')
 
 
+def beam(parts, name, p0, p1, size0, size1=None, bevel=0.003):
+    """A bar from p0 to p1, its rectangular section (width along x, depth) tapering from size0 to size1."""
+    d = Vector(p1) - Vector(p0)
+    side = Vector((1, 0, 0)) - d.normalized() * d.normalized().x
+    side.normalize()
+    other = d.normalized().cross(side)
+    bm = bmesh.new()
+    ends = []
+    for at, (w, h) in ((Vector(p0), size0), (Vector(p1), size1 or size0)):
+        ends.append([bm.verts.new(at + side * (sx * w / 2) + other * (sy * h / 2))
+                     for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    low, high = ends
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((low[i], low[j], high[j], high[i]))
+    bm.faces.new(low[::-1])
+    bm.faces.new(high)
+    add(parts, name, bm, min(bevel, min(size0) * 0.3, min(size1 or size0) * 0.3))
+
+
+def path(parts, name, points, sizes, bevel=0.003):
+    for i in range(len(points) - 1):
+        beam(parts, name, points[i], points[i + 1], sizes[i], sizes[i + 1], bevel)
+
+
 def chair():
-    """A channel-backed shell chair, facing -Y."""
+    """A walnut armchair with navy upholstery and silver inlay, facing -Y."""
     parts = reset()
-    prism(parts, 'silver', ((0.29, 0), (0.27, 0.025), (0.20, 0.03), (0.18, 0.05), (0.08, 0.065)), 16)
-    prism(parts, 'lacquer', ((0.055, 0.06), (0.045, 0.40)), 8)
-    for z in (0.14, 0.34):
-        prism(parts, 'silver', ((0.062, z), (0.062, z + 0.02)), 8)
-    slab(parts, 'silver', 0.62, 0.56, 0.40, 0.43, 0.2)
-    slab(parts, 'neon', 0.56, 0.50, 0.394, 0.40, 0.17, bevel=0)
-    slab(parts, 'leather', 0.60, 0.54, 0.43, 0.53, 0.2, bevel=0.012, steps=8)
-    # Scalloped back: rounded channels that rise to the middle and wrap forwards
-    for i in range(-3, 4):
-        x, y = i * 0.092, 0.27 - abs(i) ** 2 * 0.014
-        top = 1.42 - abs(i) ** 1.6 * 0.075
-        slab(parts, 'leather', 0.092, 0.085, 0.46, top, 0.04, (x, y), 0.022)
-        slab(parts, 'silver', 0.096, 0.09, top, top + 0.018, 0.042, (x, y))
-        slab(parts, 'silver', 0.05, 0.05, top + 0.018, top + 0.036, 0.02, (x, y))
-        slab(parts, 'silver', 0.096, 0.09, 0.53, 0.548, 0.042, (x, y))
-    for side in (-1, 1):  # arms
-        slab(parts, 'silver', 0.03, 0.03, 0.50, 0.70, 0.012, (side * 0.335, -0.14))
-        slab(parts, 'leather', 0.075, 0.44, 0.69, 0.745, 0.035, (side * 0.335, 0.03), 0.018)
-        slab(parts, 'silver', 0.05, 0.42, 0.675, 0.69, 0.022, (side * 0.335, 0.03))
-    save(parts, 'chair.glb')
+    # Back: raked, with a stepped crest. `back` maps a point on its face to space.
+    def back(x, z, out=0.0):
+        return (x, 0.20 + (z - 0.5) * 0.16 - out, z)
 
-
-def chair_fan():
-    """Second chair option: a sunburst fan back over a pedestal seat, facing -Y."""
-    parts = reset()
-    for r, z0, z1, name in ((0.32, 0, 0.03, 'black'), (0.27, 0.03, 0.055, 'silver'), (0.2, 0.055, 0.09, 'lacquer')):
-        prism(parts, name, ((r, z0), (r, z1)), 8)
-    prism(parts, 'lacquer', ((0.09, 0.09), (0.06, 0.40)), 8)
-    prism(parts, 'neon', ((0.085, 0.13), (0.085, 0.145)), 8, bevel=0)
-    slab(parts, 'silver', 0.66, 0.56, 0.40, 0.425, 0.1)
-    slab(parts, 'leather', 0.62, 0.54, 0.425, 0.53, 0.1, bevel=0.012, steps=8)
-
-    centre, y = 0.86, 0.26
-
-    def wedge(name, a0, a1, r0, r1, depth, at=y):
+    def panel(name, outline, front, rear, bevel):
         bm = bmesh.new()
-        arc = [(r, a0 + (a1 - a0) * i / 4) for r, i in [(r1, i) for i in range(5)] + [(r0, i) for i in range(4, -1, -1)]]
-        front = [bm.verts.new((r * cos(a), at - depth / 2, centre + r * sin(a))) for r, a in arc]
-        back = [bm.verts.new((r * cos(a), at + depth / 2, centre + r * sin(a))) for r, a in arc]
-        bm.faces.new(front)
-        bm.faces.new(back[::-1])
-        for i in range(len(arc)):
-            j = (i + 1) % len(arc)
-            bm.faces.new((front[i], back[i], back[j], front[j]))
-        add(parts, name, bm, 0.006)
+        a = [bm.verts.new(back(x, z, front)) for x, z in outline]
+        b = [bm.verts.new(back(x, z, rear)) for x, z in outline]
+        for i in range(len(outline)):
+            j = (i + 1) % len(outline)
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+        bm.faces.new(a)
+        bm.faces.new(b[::-1])
+        add(parts, name, bm, bevel)
 
-    start, span = -0.12 * pi, 1.24 * pi
-    step = span / 9
-    for i in range(9):
-        a = start + i * step
-        outer = 0.56 if i % 2 == 0 else 0.51
-        wedge('leather', a + 0.012, a + step - 0.012, 0.13, outer, 0.08)
-        wedge('silver', a + 0.012, a + step - 0.012, outer, outer + 0.022, 0.095)
-        wedge('neon', a + step * 0.3, a + step * 0.7, outer + 0.034, outer + 0.044, 0.02)
-    wedge('silver', start, start + span, 0.09, 0.13, 0.1)
-    wedge('black', start, start + span, 0.02, 0.09, 0.085)
-    slab(parts, 'lacquer', 0.3, 0.08, 0.43, 0.82, 0.03, (0, y))
-    for side in (-1, 1):  # stepped waterfall arms
-        for i, (h, d) in enumerate(((0.74, 0.30), (0.67, 0.40), (0.60, 0.50))):
-            x = side * (0.33 + i * 0.035)
-            slab(parts, 'lacquer', 0.034, d, 0.30, h, 0.016, (x, 0.27 - d / 2))
-            slab(parts, 'silver', 0.036, d + 0.006, h, h + 0.016, 0.017, (x, 0.27 - d / 2))
-    save(parts, 'chair-fan.glb')
+    def line(points, out, w=0.009, name='silver'):
+        for p, q in zip(points, points[1:]):
+            beam(parts, name, back(*p, out), back(*q, out), (w, w * 0.6), bevel=0)
+
+    def mirrored(points, out, w=0.009):
+        line(points, out, w)
+        line([(-x, z) for x, z in points], out, w)
+
+    crest = [(-0.30, 0.50), (0.30, 0.50), (0.32, 1.33), (0.25, 1.35), (0.20, 1.45),
+             (-0.20, 1.45), (-0.25, 1.35), (-0.32, 1.33)]
+    panel('wood', crest, 0.02, -0.035, 0.012)
+    panel('leather', [(-0.245, 0.56), (0.245, 0.56), (0.265, 1.14), (-0.265, 1.14)], 0.055, 0.0, 0.022)
+    panel('leather', [(-0.265, 1.155), (0.265, 1.155), (0.255, 1.30), (0.18, 1.395), (-0.18, 1.395), (-0.255, 1.30)], 0.065, 0.0, 0.026)
+    mirrored([(0.0, 1.427), (0.19, 1.427), (0.24, 1.33), (0.293, 1.315), (0.282, 0.78)], 0.026, 0.013)
+    for dx, dz in ((0, 0), (0.022, -0.022)):
+        mirrored([(0.30 - dx, 1.27 + dz), (0.262 - dx, 1.27 + dz), (0.262 - dx, 1.318 + dz)], 0.028)
+    # Stitched chevrons
+    for k in range(2):
+        d = k * 0.028
+        mirrored([(0.0, 0.93 - d), (0.085 - d * 0.3, 1.02 - d), (0.085 - d * 0.3, 1.13)], 0.057, 0.005)
+        mirrored([(0.15 + d, 0.57), (0.15 + d, 0.84), (0.20 + d * 0.6, 0.91), (0.20 + d * 0.6, 1.06), (0.245, 1.11)], 0.057, 0.005)
+        mirrored([(0.05 + d, 0.57), (0.05 + d, 0.76), (0.09 + d, 0.82), (0.09 + d, 0.94)], 0.057, 0.005)
+        mirrored([(0.13 + d, 1.18), (0.13 + d, 1.27), (0.09 + d, 1.33), (0.09 + d, 1.385)], 0.067, 0.005)
+
+    # Seat rails, inlaid, with a dropped chevron at the front
+    box(parts, 'wood', (0.66, 0.54, 0.085), (0, -0.02, 0.385), 0.01)
+    slab(parts, 'leather', 0.62, 0.52, 0.425, 0.525, 0.06, (0, -0.035), 0.012, 8)
+    for z in (0.37, 0.403):
+        box(parts, 'silver', (0.64, 0.008, 0.009), (0, -0.293, z), 0)
+        for side in (-1, 1):
+            box(parts, 'silver', (0.008, 0.48, 0.009), (side * 0.333, -0.02, z), 0)
+    for side in (-1, 1):
+        beam(parts, 'wood', (side * 0.14, -0.293, 0.37), (0, -0.293, 0.315), (0.04, 0.018))
+        for dz in (0.0, 0.028):
+            beam(parts, 'silver', (side * 0.12, -0.304, 0.385 - dz), (0, -0.304, 0.335 - dz), (0.01, 0.006), bevel=0)
+        for dx in (0.11, 0.16, 0.21):  # stitching on the seat
+            beam(parts, 'silver', (side * dx, -0.26, 0.527), (side * dx, -0.07, 0.527), (0.005, 0.003), bevel=0)
+            beam(parts, 'silver', (side * dx, -0.07, 0.527), (side * (dx - 0.04), 0.03, 0.527), (0.005, 0.003), bevel=0)
+            beam(parts, 'silver', (side * (dx - 0.04), 0.03, 0.527), (side * (dx - 0.04), 0.17, 0.527), (0.005, 0.003), bevel=0)
+
+    for side in (-1, 1):
+        x = side * 0.32
+        # Front legs: corner block with a silver stud, tapered shaft, stepped foot
+        box(parts, 'wood', (0.085, 0.085, 0.11), (x, -0.27, 0.385), 0.006)
+        box(parts, 'silver', (0.045, 0.012, 0.045), (x, -0.315, 0.385), 0.01)
+        beam(parts, 'wood', (x, -0.27, 0.075), (x, -0.27, 0.33), (0.045, 0.045), (0.074, 0.074), 0.005)
+        beam(parts, 'silver', (x, -0.27, 0.11), (x, -0.27, 0.31), (0.008, 0.052), (0.008, 0.077), 0)
+        for z, w in ((0.0, 0.05), (0.027, 0.056), (0.054, 0.05)):
+            box(parts, 'silver', (w, w, 0.024), (x, -0.27, z + 0.012), 0.003)
+        # Rear legs sweep back
+        beam(parts, 'wood', (x * 0.94, 0.27, 0.06), (x * 0.94, 0.21, 0.40), (0.042, 0.05), (0.06, 0.07), 0.005)
+        box(parts, 'silver', (0.05, 0.058, 0.06), (x * 0.94, 0.27, 0.03), 0.004)
+        beam(parts, 'wood', (x * 0.94, 0.21, 0.40), back(x * 0.94, 0.62, 0.0), (0.06, 0.07), (0.055, 0.06), 0.005)
+        # Curved arm support, arm and scroll
+        post = [(x, -0.27, 0.43), (x, -0.245, 0.50), (x, -0.20, 0.56), (x, -0.19, 0.63), (x, -0.215, 0.70)]
+        sizes = [(0.07, 0.08), (0.06, 0.07), (0.052, 0.056), (0.052, 0.056), (0.056, 0.06)]
+        path(parts, 'wood', post, sizes, 0.008)
+        path(parts, 'silver', [(x, y - s[1] / 2, z) for (_, y, z), s in zip(post, sizes)], [(0.014, 0.008)] * 5, 0)
+        arm = [(x, -0.23, 0.705), (x, -0.08, 0.715), (x, 0.10, 0.70), back(x * 0.93, 0.76, 0.0)]
+        path(parts, 'wood', arm, [(0.066, 0.045), (0.06, 0.04), (0.055, 0.04), (0.05, 0.045)], 0.008)
+        slab(parts, 'leather', 0.066, 0.24, 0.732, 0.765, 0.03, (x, -0.05), 0.012)
+        for r, w, name in ((0.038, 0.072, 'wood'), (0.026, 0.084, 'silver'), (0.012, 0.096, 'wood')):
+            bm = bmesh.new()
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=r, radius2=r, depth=w)
+            for v in bm.verts:
+                v.co = (x + v.co.z, -0.24 + v.co.x, 0.70 + v.co.y)
+            add(parts, name, bm, 0.003)
+    save(parts, 'chair.glb')
 
 
 if __name__ == '__main__':
@@ -326,4 +372,3 @@ if __name__ == '__main__':
     case()
     desk()
     chair()
-    chair_fan()
